@@ -35,13 +35,19 @@ if (cylinder) {
     playAnimation(scene, cylinder, 'OkostjeAkcija')
 }*/
 
+// LOAD MUSHROOM
+const mushroomParser = new GLTFParser();
+const mushroomContent = await fetch("data/mushroom.gltf").then((r) => r.text());
+mushroomParser.setJson(mushroomContent, 'data/');
+const mushroomScene = await mushroomParser.parseScene(0);
 
-const gltfParser = new GLTFParser();
-const gltfContent = await fetch("data/mushroom.gltf").then((r) => r.text());
-gltfParser.setJson(gltfContent, 'data/');
-const scene = await gltfParser.parseScene(0);
+// LOAD GROUND
+const groundParser = new GLTFParser();
+const groundContent = await fetch("data/ground.gltf").then((r) => r.text());
+groundParser.setJson(groundContent, 'data/');
+const groundScene = await groundParser.parseScene(0);
 
-
+/* I dont think this is relevant tbh
 if (!scene) {
     throw Error("Could not get GLTF scene!");
 }
@@ -51,22 +57,19 @@ const player = scene.getEntityByName('Okostje');
 if (player) {
     playAnimation(scene, player, 'walk');
 }
+*/ 
 
 
-
-// ------ Player movement ------ //
-
-const mushroom = scene.getEntityByName("MushroomRig");
-
-if (!mushroom) {
-    throw new Error("Could not find MushroomRig!");
+// add the ground and the mushroom to the scene
+const scene = mushroomScene;
+for (const entity of groundScene.entities) {
+    scene.addEntity(entity);
 }
 
+// find the mushroom player
+const mushroom = scene.getEntityByName("MushroomRig");
 const mushroomTransform = mushroom.getComponent(Transform);
 
-if (!mushroomTransform) {
-    throw new Error("MushroomRig has no Transform component!");
-}
 
 // Keyboard input
 const keysPressed = new Set<string>();
