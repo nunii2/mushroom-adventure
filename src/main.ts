@@ -83,7 +83,7 @@ window.addEventListener("keyup", (event) => {
 
 
 function movePlayer(dt: number) {
-    const speed = 2.0;
+    const speed = 3.0;
 
     let movementX = 0;
     let movementZ = 0;
