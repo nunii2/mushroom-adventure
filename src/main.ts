@@ -134,6 +134,7 @@ function movePlayer(dt: number) {
     let newHeight = position[1];
 
     if(isJumping) {
+        //playAnimation(scene, mushroom, "Jump");
         // gravity reduces upward velocity
         verticalVelocity -= gravity * dt;
         //update vretical position
@@ -143,8 +144,10 @@ function movePlayer(dt: number) {
             newHeight = groundLevel;
             verticalVelocity = 0;
             isJumping = false;
+            //pauseAnimation(scene, mushroom, "Jump");
         }
     }
+    
 
     //apply the vertical movement
     mushroomTransform.location = vec3.fromValues(position[0], newHeight, position[2]);

@@ -3,9 +3,6 @@
 		"generator":"Khronos glTF Blender I/O v5.3.43",
 		"version":"2.0"
 	},
-	"extensionsUsed":[
-		"KHR_materials_emissive_strength"
-	],
 	"scene":0,
 	"scenes":[
 		{
@@ -22,10 +19,10 @@
 			"camera":0,
 			"name":"Camera",
 			"rotation":[
-				-0.13595114648342133,
-				-0.003929416183382273,
-				-0.0005392193561419845,
-				0.9907076358795166
+				-0.15132147073745728,
+				-0.003920568153262138,
+				-0.0006001822766847908,
+				0.9884766340255737
 			],
 			"translation":[
 				-0.24643325805664062,
@@ -1518,20 +1515,16 @@
 		},
 		{
 			"doubleSided":true,
-			"emissiveFactor":[
-				1,
-				1,
-				1
-			],
-			"extensions":{
-				"KHR_materials_emissive_strength":{
-					"emissiveStrength":2
-				}
-			},
-			"name":"Eye shine",
+			"name":"Cap spots",
 			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					1,
+					0.949999988079071,
+					0.8799999952316284,
+					1
+				],
 				"metallicFactor":0,
-				"roughnessFactor":0.20000000298023224
+				"roughnessFactor":0.44999998807907104
 			}
 		},
 		{
@@ -1560,20 +1553,6 @@
 				],
 				"metallicFactor":0,
 				"roughnessFactor":0.4000000059604645
-			}
-		},
-		{
-			"doubleSided":true,
-			"name":"Cap spots",
-			"pbrMetallicRoughness":{
-				"baseColorFactor":[
-					1,
-					0.949999988079071,
-					0.8799999952316284,
-					1
-				],
-				"metallicFactor":0,
-				"roughnessFactor":0.44999998807907104
 			}
 		}
 	],
@@ -1890,7 +1869,7 @@
 						"WEIGHTS_0":104
 					},
 					"indices":79,
-					"material":8
+					"material":5
 				}
 			]
 		},
@@ -1905,7 +1884,7 @@
 						"WEIGHTS_0":108
 					},
 					"indices":109,
-					"material":8
+					"material":5
 				}
 			]
 		},
@@ -1920,7 +1899,7 @@
 						"WEIGHTS_0":113
 					},
 					"indices":109,
-					"material":8
+					"material":5
 				}
 			]
 		},
@@ -1935,7 +1914,7 @@
 						"WEIGHTS_0":117
 					},
 					"indices":109,
-					"material":8
+					"material":5
 				}
 			]
 		},
@@ -1950,7 +1929,7 @@
 						"WEIGHTS_0":121
 					},
 					"indices":109,
-					"material":8
+					"material":5
 				}
 			]
 		},
@@ -1965,7 +1944,7 @@
 						"WEIGHTS_0":125
 					},
 					"indices":109,
-					"material":8
+					"material":5
 				}
 			]
 		},
@@ -1980,7 +1959,7 @@
 						"WEIGHTS_0":129
 					},
 					"indices":109,
-					"material":8
+					"material":5
 				}
 			]
 		},
@@ -1995,7 +1974,7 @@
 						"WEIGHTS_0":133
 					},
 					"indices":109,
-					"material":8
+					"material":5
 				}
 			]
 		},
@@ -2010,7 +1989,7 @@
 						"WEIGHTS_0":137
 					},
 					"indices":138,
-					"material":8
+					"material":5
 				}
 			]
 		},
@@ -2025,7 +2004,7 @@
 						"WEIGHTS_0":142
 					},
 					"indices":138,
-					"material":8
+					"material":5
 				}
 			]
 		},
@@ -2040,7 +2019,7 @@
 						"WEIGHTS_0":146
 					},
 					"indices":138,
-					"material":8
+					"material":5
 				}
 			]
 		},
@@ -2055,7 +2034,7 @@
 						"WEIGHTS_0":150
 					},
 					"indices":138,
-					"material":8
+					"material":5
 				}
 			]
 		},
