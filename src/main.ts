@@ -75,8 +75,26 @@ const mushroomTransform = mushroom.getComponent(Transform);
 const keysPressed = new Set<string>();
 let isWalking = false;
 
+//for jumping
+const groundLevel = mushroomTransform.location[1];
+let isJumping = false;
+let verticalVelocity = 0;
+
+const jumpForce = 6.5;
+const gravity = 18.0;
+
+
 window.addEventListener("keydown", (event) => {
-    keysPressed.add(event.key.toLowerCase());
+    const key = event.key.toLowerCase();
+
+    keysPressed.add(key);
+
+    if (event.code === "Space" && !isJumping) {
+        event.preventDefault();
+
+        isJumping = true;
+        verticalVelocity = jumpForce;
+    }
 });
 
 window.addEventListener("keyup", (event) => {
@@ -110,6 +128,27 @@ function movePlayer(dt: number) {
 
     // Update walking animation only when state changes
     const moving = length > 0;
+
+    // jump
+    const position = mushroomTransform.location;
+    let newHeight = position[1];
+
+    if(isJumping) {
+        // gravity reduces upward velocity
+        verticalVelocity -= gravity * dt;
+        //update vretical position
+        newHeight += verticalVelocity * dt;
+
+        if (newHeight <= groundLevel) {
+            newHeight = groundLevel;
+            verticalVelocity = 0;
+            isJumping = false;
+        }
+    }
+
+    //apply the vertical movement
+    mushroomTransform.location = vec3.fromValues(position[0], newHeight, position[2]);
+
 
     if (moving && !isWalking) {
         playAnimation(scene, mushroom, "Walk");
@@ -145,10 +184,6 @@ function movePlayer(dt: number) {
     }
 }
 
-
-
-
- 
 
 
 // ------ Initalize GPU/Rendering specific interfaces ------ //
