@@ -12,6 +12,8 @@ import { KeyframeAnimations } from "./components/KeyframeAnimation.ts";
 
 import { Transform } from "./components/Transform.ts";
 import { quat, vec3 } from "gl-matrix";
+import { Mesh } from "./components/Mesh.ts";
+import type { Entity } from "./Entity.ts";
 
 
 // LOAD MUSHROOM
@@ -53,15 +55,70 @@ for (const entity of groundScene.entities) {
 const mushroom = scene.getEntityByName("MushroomRig")!;
 const mushroomTransform = mushroom.getComponent(Transform)!;
 
+// load the existing mushroom character as a collectible for now (each mushroom has its own model parts and pickup state)
+type Collectible = {
+    transform: Transform;
+    entities: Entity[];
+    pickedUp: boolean;
+};
+
+const collectibles: Collectible[] = [];
+
+// we can change this later so that the locations are random every time
+const collectiblePositions = [
+    vec3.fromValues(10, 0, -7),
+    vec3.fromValues(-6, 0, -3),
+    vec3.fromValues(0, 0, 10)
+];
+
+const visibleParts = new Set(["Body", "Cap", "Cap underside"]);
+
+for (const position of collectiblePositions) {
+    const parser = new GLTFParser();
+    await parser.setJson(mushroomContent, "data/");
+
+    const collectibleScene = await parser.parseScene(0);
+
+    const root = collectibleScene.getEntityByName("MushroomRig");
+
+    const transform = root.getComponent(Transform);
+
+    transform.location = vec3.clone(position);
+    transform.scale = vec3.fromValues(0.35, 0.35, 0.35);
+
+    const entities = collectibleScene.entities.filter(
+        (entity) => !entity.getComponent(Camera)
+    );
+
+    for (const entity of entities) {
+        if (!visibleParts.has(entity.name ?? "")) {
+            entity.removeComponent(Mesh);
+        }
+
+        entity.removeComponent(KeyframeAnimations);
+        scene.addEntity(entity);
+    }
+
+    collectibles.push({
+        transform,
+        entities,
+        pickedUp: false
+    });
+}
+
 
 // ------ Game State & Objective Logic ------ //
 
-// From now we have three levels and one screen for the beggining and one for the end. 
-enum GameState {INTRO, LEVEL_1, LEVEL_2, LEVEL_3, WIN}
+// From now we have three levels and one screen for the beggining and one for the end.
+// added also a level for when you lose 
+enum GameState {INTRO, LEVEL_1, LEVEL_2, LEVEL_3, WIN, LOSE}
 
 let currentState = GameState.INTRO;
 // We need a variable to count the mushrooms recollected that is the main objective of the game: RECOLLECT THE MuSHROOMS. 
 let collected = 0;
+
+const timeLimit = 300;
+let remainingTime = timeLimit;
 
 const introLines = ["some text to start, talk to the grandma"];
 let currentLine = 0;
@@ -70,12 +127,44 @@ const dialogueBox = document.getElementById("dialogue-box")!;
 const dialogueText = document.getElementById("dialogue-text")!;
 const Counter = document.getElementById("counter")!;
 
+const timerDisplay = document.getElementById("timer")!;
+
+function updateTimerDisplay() {
+    const totalSeconds = Math.ceil(remainingTime);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+
+    timerDisplay.textContent =
+        `Time: ${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
 dialogueText.textContent = introLines[0];
 
 
-
 function pickupMushroom(): boolean {
-    // TODO We need a funcion that detects collisions between the mushrooms and the player, and when there is a collsion then it should return true, and may be also, if it is possible, make the mushroom disapere. 
+    for (const collectible of collectibles) {
+        if (collectible.pickedUp) {
+            continue;
+        }
+
+        const distance = vec3.distance(
+            mushroomTransform.location,
+            collectible.transform.location
+        );
+
+        if (distance > 0.8) {
+            continue;
+        }
+
+        for (const entity of collectible.entities) {
+            scene.removeEntity(entity);
+        }
+
+        collectible.pickedUp = true;
+
+        return true;
+    }
+
     return false;
 }
 
@@ -95,15 +184,33 @@ const gravity = 18.0;
 window.addEventListener("keydown", (event) => {
     const key = event.key.toLowerCase();
 
-    // The if is so than when we are in the intro or win screen tha mushroom can't move. 
-    if (currentState !== GameState.INTRO && currentState !== GameState.WIN) {
-        keysPressed.add(key);
-
-        if (event.code === "Space" && !isJumping) {
+    // The if is so that space moves on from the intro and allows the player to actually start the gameplay
+    // It also preserves the fact that the player cant move in the intro or win screen
+    if (currentState === GameState.INTRO) {
+        if (event.code === "Space") {
             event.preventDefault();
-            isJumping = true;
-            verticalVelocity = jumpForce;
+
+            currentState = GameState.LEVEL_1;
+            dialogueBox.style.display = "none";
+            Counter.style.display = "block";
+            remainingTime = timeLimit;
+            updateTimerDisplay();
+            timerDisplay.style.display = "block";
         }
+
+        return;
+    }
+
+    if (currentState === GameState.WIN || currentState === GameState.LOSE) {
+        return;
+    }
+
+    keysPressed.add(key);
+    
+    if (event.code === "Space" && !isJumping) {
+        event.preventDefault();
+        isJumping = true;
+        verticalVelocity = jumpForce;
     }
 });
 
@@ -254,6 +361,21 @@ function update(timestamp: number) {
     const dt = (timestamp - lastTime) / 1000;
     lastTime = timestamp;
 
+    const insideLevel = currentState === GameState.LEVEL_1 || currentState === GameState.LEVEL_2 || currentState === GameState.LEVEL_3;
+
+    if (insideLevel) {
+        remainingTime = Math.max(0, remainingTime - dt);
+        updateTimerDisplay();
+
+        if (remainingTime === 0) {
+            currentState = GameState.LOSE;
+
+            keysPressed.clear();
+            pauseAnimation(scene, mushroom, "Walk");
+            isWalking = false;
+        }
+    }
+
     // And for each scene we just show the entities we want. 
     if (currentState === GameState.INTRO) {
         dialogueBox.style.display = "block";
@@ -270,11 +392,22 @@ function update(timestamp: number) {
 
     else if (currentState === GameState.WIN) {
         Counter.style.display = "none";
+        timerDisplay.style.display = "none";
         dialogueBox.style.display = "block";
         dialogueText.textContent = "CONGRATULATIONS! Grandma won't get ill!";
+        dialogueBox.querySelector("small")?.setAttribute("hidden", "");
+    }
+
+    else if (currentState === GameState.LOSE) {
+        Counter.style.display = "none";
+        dialogueBox.style.display = "block";
+        dialogueText.textContent = "Time's up! Grandma won't be happy.";
+        dialogueBox.querySelector("small")?.setAttribute("hidden", "");
     }
     
     else {
+        // Allows the player to actually move in the game (run, jump, gravity)
+        movePlayer(dt);
 
         const pickup = pickupMushroom();
         if (pickup == true) {
@@ -282,10 +415,12 @@ function update(timestamp: number) {
         }
 
         if (currentState === GameState.LEVEL_1) {
-            Counter.textContent = `Level 1- Mushrooms: ${collected} / 3`;
+            Counter.textContent = `Level 1 - Mushrooms: ${collected} / 3`;
             if (collected >= 3) {
                 collected = 0;
                 currentState = GameState.LEVEL_2;
+                remainingTime = timeLimit;
+                updateTimerDisplay();
                 // show the necessary entityes:
                 /*
                 const mushroomPickUp = scene.getEntityByName("mushroomPickUp");
@@ -300,6 +435,8 @@ function update(timestamp: number) {
             if (collected >= 5) {
                 collected = 0;
                 currentState = GameState.LEVEL_3;
+                remainingTime = timeLimit;
+                updateTimerDisplay();
             }
         } 
         else if (currentState === GameState.LEVEL_3) {

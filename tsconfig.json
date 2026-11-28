@@ -9,7 +9,7 @@
     "module": "nodenext",
     "target": "esnext",
     "moduleResolution": "nodenext",
-    "lib": ["DOM"],
+    "lib": ["DOM", "ESNext"],
     "types": ["@webgpu/types"],
 
     // Output
