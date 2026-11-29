@@ -30,13 +30,13 @@ const groundScene = await groundParser.parseScene(0);
 
 //I DIDN'T FIND MODELS FOR THE GRANDMA AND THE MuSHROOMS THAT NEED TO BE PICKED
 // LOAD GRANDMA
-/*
+
 const grandmaParser = new GLTFParser();
 const grandmaContent = await fetch("data/grandma.gltf").then((r) => r.text());
 grandmaParser.setJson(grandmaContent, 'data/');
 const grandmaScene = await grandmaParser.parseScene(0);
-const grandmaTransform = grandma.getComponent(Transform)!;
 
+/*
 //LOAD MASHROOM TO PICK UP
 const mashPickUpParser = new GLTFParser();
 const mashPickUpContent = await fetch("data/mushroomPickUp.gltf").then((r) => r.text());
@@ -50,10 +50,18 @@ const scene = mushroomScene;
 for (const entity of groundScene.entities) {
     scene.addEntity(entity);
 }
+for (const entity of grandmaScene.entities) {
+    scene.addEntity(entity);
+}
 
 // find the mushroom player
 const mushroom = scene.getEntityByName("MushroomRig")!;
 const mushroomTransform = mushroom.getComponent(Transform)!;
+
+const grandma = grandmaScene.getEntityByName("MushroomRig")!;
+const grandmaTransform = grandma.getComponent(Transform)!;
+
+grandmaTransform.location = vec3.fromValues(-4, 0, -4); //put grandma somewhere else, not at the starting position of the mushroom
 
 // load the existing mushroom character as a collectible for now (each mushroom has its own model parts and pickup state)
 type Collectible = {
@@ -168,17 +176,16 @@ function pickupMushroom(): boolean {
     return false;
 }
 
-// ------ Keyboard Input & Player Movement ------ //
+// PLAYER MOVEMENT
 
 const keysPressed = new Set<string>();
 let isWalking = false;
+let isJumping = false;
 
 // for jumping
 const groundLevel = mushroomTransform.location[1];
-let isJumping = false;
 let verticalVelocity = 0;
-
-const jumpForce = 6.5;
+const jumpForce = 7.0;
 const gravity = 18.0;
 
 window.addEventListener("keydown", (event) => {
@@ -219,22 +226,28 @@ window.addEventListener("keyup", (event) => {
 });
 
 function movePlayer(dt: number) {
-    const speed = 3.0;
+    const speed = 5.0;
 
     let movementX = 0;
     let movementZ = 0;
 
-    if (keysPressed.has("w")) movementZ -= 1;
-    if (keysPressed.has("s")) movementZ += 1;
-    if (keysPressed.has("a")) movementX -= 1;
-    if (keysPressed.has("d")) movementX += 1;
+    if (keysPressed.has("w")) { //camera looks toward -z
+        movementZ -= 1;
+    }
+    if (keysPressed.has("s")) { 
+        movementZ += 1;
+    }
+    if (keysPressed.has("a")) { 
+        movementX -= 1;
+    }
+    if (keysPressed.has("d")) { 
+        movementX += 1;
+    }
 
-    const length = Math.sqrt(
-        movementX * movementX +
-        movementZ * movementZ
-    );
+    const length = Math.sqrt( movementX * movementX + movementZ * movementZ);
 
-    if (length > 0) {
+    
+    if (length > 0) { // so it doesnt move faster diagonally
         movementX /= length;
         movementZ /= length;
     }
@@ -246,6 +259,7 @@ function movePlayer(dt: number) {
     let newHeight = position[1];
 
     if (isJumping) {
+        // here could add a jump animation
         verticalVelocity -= gravity * dt;
         newHeight += verticalVelocity * dt;
 
@@ -279,7 +293,7 @@ function movePlayer(dt: number) {
             position[2] + movementZ * speed * dt
         );
 
-        const angle = Math.atan2(movementX, movementZ);
+        const angle = Math.atan2(movementX, movementZ); // angle around the vertical axis
         const rotation = quat.setAxisAngle(
             quat.create(),
             vec3.fromValues(0, 1, 0),
