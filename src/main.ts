@@ -119,7 +119,7 @@ for (const position of collectiblePositions) {
 
 // From now we have three levels and one screen for the beggining and one for the end.
 // added also a level for when you lose 
-enum GameState {INTRO, LEVEL_1, LEVEL_2, LEVEL_3, WIN, LOSE}
+enum GameState {INTRO, LEVEL_1, LEVEL_2, LEVEL_3, DIALOGUE, WIN, LOSE}
 
 let currentState = GameState.INTRO;
 // We need a variable to count the mushrooms recollected that is the main objective of the game: RECOLLECT THE MuSHROOMS. 
@@ -147,6 +147,22 @@ function updateTimerDisplay() {
 }
 
 dialogueText.textContent = introLines[0];
+const afterLevel1 = [
+    "Girl: I brought the mushrooms.",
+    "Grandmother: Thank you. Tomorrow, I will need more."
+];
+const afterLevel2 = [
+    "Girl: Here is another basket.",
+    "Grandmother: There is still more to gather."
+];
+const afterLevel3 = [
+    "Girl: I brought the last basket.",
+    "Grandmother: Come and rest."
+];
+
+let dialogueLines: string[] = [];
+let dialogueIndex = 0;
+let stateAfterDialogue: GameState = GameState.LEVEL_2;
 
 
 function pickupMushroom(): boolean {
@@ -188,8 +204,68 @@ let verticalVelocity = 0;
 const jumpForce = 7.0;
 const gravity = 18.0;
 
+function startDialogue(lines: string[], nextState: GameState) {
+    // Remember the conversation and its destination.
+    dialogueLines = lines;
+    dialogueIndex = 0;
+    stateAfterDialogue = nextState;
+    currentState = GameState.DIALOGUE;
+
+    keysPressed.clear();
+    pauseAnimation(scene, mushroom, "Walk");
+    isWalking = false;
+
+    dialogueBox.style.display = "block";
+    dialogueText.textContent = dialogueLines[dialogueIndex];
+    dialogueBox.querySelector("small")?.removeAttribute("hidden");
+
+    Counter.style.display = "none";
+    timerDisplay.style.display = "none";
+}
+
+function advanceDialogue() {
+    dialogueIndex++;
+
+    if (dialogueIndex < dialogueLines.length) {
+        dialogueText.textContent = dialogueLines[dialogueIndex];
+        return;
+    }
+
+    currentState = stateAfterDialogue;
+    dialogueBox.style.display = "none";
+
+    // Prepare a fresh counter and timer when entering another level.
+    if (currentState === GameState.LEVEL_1 || currentState === GameState.LEVEL_2 || currentState === GameState.LEVEL_3) {
+        collected = 0;
+        remainingTime = timeLimit;
+        updateTimerDisplay();
+
+        Counter.textContent =
+            currentState === GameState.LEVEL_1
+                ? "Level 1 - Mushrooms: 0 / 3"
+                : currentState === GameState.LEVEL_2
+                    ? "Level 2 - Mushrooms: 0 / 5"
+                    : "Level 3 - Mushrooms: 0 / 8";
+
+        Counter.style.display = "block";
+        timerDisplay.style.display = "block";
+    }
+}
+
 window.addEventListener("keydown", (event) => {
     const key = event.key.toLowerCase();
+
+    if (currentState === GameState.DIALOGUE) {
+        if (event.code === "Space") {
+            event.preventDefault();
+
+            if (!event.repeat) {
+               advanceDialogue();
+            }
+        }
+
+        return;
+    }
 
     // The if is so that space moves on from the intro and allows the player to actually start the gameplay
     // It also preserves the fact that the player cant move in the intro or win screen
@@ -419,7 +495,7 @@ function update(timestamp: number) {
         dialogueBox.querySelector("small")?.setAttribute("hidden", "");
     }
     
-    else {
+    else if (currentState === GameState.LEVEL_1 || currentState === GameState.LEVEL_2 || currentState === GameState.LEVEL_3) {
         // Allows the player to actually move in the game (run, jump, gravity)
         movePlayer(dt);
 
@@ -430,34 +506,21 @@ function update(timestamp: number) {
 
         if (currentState === GameState.LEVEL_1) {
             Counter.textContent = `Level 1 - Mushrooms: ${collected} / 3`;
-            if (collected >= 3) {
-                collected = 0;
-                currentState = GameState.LEVEL_2;
-                remainingTime = timeLimit;
-                updateTimerDisplay();
-                // show the necessary entityes:
-                /*
-                const mushroomPickUp = scene.getEntityByName("mushroomPickUp");
-                mashPickUpTransform.location = vec3.fromValues(mashPickUpTransform.location[0], 0, mashPickUpTransform.location[2]); // Shown
-                */
-                
 
+            if (collected >= 3) {
+                startDialogue(afterLevel1, GameState.LEVEL_2);
             }
-        } 
-        else if (currentState === GameState.LEVEL_2) {
+        } else if (currentState === GameState.LEVEL_2) {
             Counter.textContent = `Level 2 - Mushrooms: ${collected} / 5`;
+
             if (collected >= 5) {
-                collected = 0;
-                currentState = GameState.LEVEL_3;
-                remainingTime = timeLimit;
-                updateTimerDisplay();
+                startDialogue(afterLevel2, GameState.LEVEL_3);
             }
-        } 
-        else if (currentState === GameState.LEVEL_3) {
+        } else if (currentState === GameState.LEVEL_3) {
             Counter.textContent = `Level 3 - Mushrooms: ${collected} / 8`;
+
             if (collected >= 8) {
-                collected = 0;
-                currentState = GameState.WIN;
+                startDialogue(afterLevel3, GameState.WIN);
             }
         }
     }
