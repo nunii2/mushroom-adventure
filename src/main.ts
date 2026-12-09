@@ -15,7 +15,6 @@ import { quat, vec3 } from "gl-matrix";
 import { Mesh } from "./components/Mesh.ts";
 import type { Entity } from "./Entity.ts";
 
-
 // LOAD MUSHROOM
 const mushroomParser = new GLTFParser();
 const mushroomContent = await fetch("data/mushroom.gltf").then((r) => r.text());
@@ -28,40 +27,23 @@ const groundContent = await fetch("data/ground.gltf").then((r) => r.text());
 groundParser.setJson(groundContent, 'data/');
 const groundScene = await groundParser.parseScene(0);
 
-//I DIDN'T FIND MODELS FOR THE GRANDMA AND THE MuSHROOMS THAT NEED TO BE PICKED
-// LOAD GRANDMA
-
-const grandmaParser = new GLTFParser();
-const grandmaContent = await fetch("data/grandma.gltf").then((r) => r.text());
-grandmaParser.setJson(grandmaContent, 'data/');
-const grandmaScene = await grandmaParser.parseScene(0);
-
-/*
-//LOAD MASHROOM TO PICK UP
-const mashPickUpParser = new GLTFParser();
-const mashPickUpContent = await fetch("data/mushroomPickUp.gltf").then((r) => r.text());
-mashPickUpParser.setJson(mashPickUpContent, 'data/');
-const mashPickUpScene = await mashPickUpParser.parseScene(0);
-const mashPickUpTransform = avia.getComponent(Transform)!;
-*/
 
 // add the ground and the mushroom to the scene
 const scene = mushroomScene;
 for (const entity of groundScene.entities) {
     scene.addEntity(entity);
 }
-for (const entity of grandmaScene.entities) {
-    scene.addEntity(entity);
-}
+
 
 // find the mushroom player
 const mushroom = scene.getEntityByName("MushroomRig")!;
 const mushroomTransform = mushroom.getComponent(Transform)!;
 
-const grandma = grandmaScene.getEntityByName("MushroomRig")!;
-const grandmaTransform = grandma.getComponent(Transform)!;
+// Get the camera
+const cameraEntity = scene.getEntitiesByComponent(Camera)[0];
+const cameraTransform = cameraEntity.getComponent(Transform)!;
+const cameraOffset = vec3.fromValues(0, 9, 26)
 
-grandmaTransform.location = vec3.fromValues(-4, 0, -4); //put grandma somewhere else, not at the starting position of the mushroom
 
 // load the existing mushroom character as a collectible for now (each mushroom has its own model parts and pickup state)
 type Collectible = {
@@ -381,6 +363,25 @@ function movePlayer(dt: number) {
 }
 
 
+function updateCamera(dt: number) {
+    // cam position
+    const targetPosition = vec3.add(
+        vec3.create(),
+        mushroomTransform.location,
+        cameraOffset
+    );
+
+    const newPosition = vec3.lerp(
+        vec3.create(),
+        cameraTransform.location,
+        targetPosition,
+        1
+    );
+
+    cameraTransform.location = newPosition;
+}
+
+
 // ------ Initalize GPU/Rendering specific interfaces ------ //
 
 if (!navigator.gpu) {
@@ -527,6 +528,7 @@ function update(timestamp: number) {
 
 
     animateScene(scene, dt);
+    updateCamera(dt);
     computeTransforms(scene);
     computeSkins(scene);
     updateBuffers(renderState, scene);
