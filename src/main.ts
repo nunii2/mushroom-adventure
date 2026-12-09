@@ -3,7 +3,7 @@ import { updateBuffers } from "./systems/BufferUpdateSystem.ts";
 import { prepareRendering } from "./systems/PrepareRenderSystem.ts";
 import { render } from "./systems/RenderSystem.ts";
 import { computeTransforms } from "./systems/TransformSystem.ts";
-import { animate as animateScene, playAnimation, pauseAnimation } from "./systems/AnimationSystem.ts";
+import { animate as animateScene} from "./systems/AnimationSystem.ts";
 import { createBuffers } from "./systems/BufferInitSystem.ts";
 import { GLTFParser } from "./parsers/GLTFParser.ts"; // probably can delete
 import { Camera } from "./components/Camera.ts";
@@ -11,13 +11,13 @@ import { computeSkins } from "./systems/SkinningSystem.ts";
 import { KeyframeAnimations } from "./components/KeyframeAnimation.ts";
 
 import { Transform } from "./components/Transform.ts";
-import { quat, vec3 } from "gl-matrix";
+import { vec3 } from "gl-matrix";
 import { Mesh } from "./components/Mesh.ts";
 import type { Entity } from "./Entity.ts";
 
 //added na novo
 import { loadScene } from "./game/setup/LoadScene.ts";
-
+import { PlayerMovement } from "./game/systems/PlayerMovement.ts";
 
 // LOAD SCENE
 const { scene, mushroomContent } = await loadScene();
@@ -164,14 +164,8 @@ function pickupMushroom(): boolean {
 // PLAYER MOVEMENT
 
 const keysPressed = new Set<string>();
-let isWalking = false;
-let isJumping = false;
 
-// for jumping
-const groundLevel = mushroomTransform.location[1];
-let verticalVelocity = 0;
-const jumpForce = 7.0;
-const gravity = 18.0;
+const playerMovement = new PlayerMovement(scene, mushroom, keysPressed);
 
 function startDialogue(lines: string[], nextState: GameState) {
     // Remember the conversation and its destination.
@@ -180,9 +174,7 @@ function startDialogue(lines: string[], nextState: GameState) {
     stateAfterDialogue = nextState;
     currentState = GameState.DIALOGUE;
 
-    keysPressed.clear();
-    pauseAnimation(scene, mushroom, "Walk");
-    isWalking = false;
+    playerMovement.stop();
 
     dialogueBox.style.display = "block";
     dialogueText.textContent = dialogueLines[dialogueIndex];
@@ -259,95 +251,15 @@ window.addEventListener("keydown", (event) => {
 
     keysPressed.add(key);
     
-    if (event.code === "Space" && !isJumping) {
+    if (event.code === "Space") {
         event.preventDefault();
-        isJumping = true;
-        verticalVelocity = jumpForce;
+        playerMovement.jump();
     }
 });
 
 window.addEventListener("keyup", (event) => {
     keysPressed.delete(event.key.toLowerCase());
 });
-
-function movePlayer(dt: number) {
-    const speed = 5.0;
-
-    let movementX = 0;
-    let movementZ = 0;
-
-    if (keysPressed.has("w")) { //camera looks toward -z
-        movementZ -= 1;
-    }
-    if (keysPressed.has("s")) { 
-        movementZ += 1;
-    }
-    if (keysPressed.has("a")) { 
-        movementX -= 1;
-    }
-    if (keysPressed.has("d")) { 
-        movementX += 1;
-    }
-
-    const length = Math.sqrt( movementX * movementX + movementZ * movementZ);
-
-    
-    if (length > 0) { // so it doesnt move faster diagonally
-        movementX /= length;
-        movementZ /= length;
-    }
-
-    const moving = length > 0;
-
-    // jump
-    const position = mushroomTransform.location;
-    let newHeight = position[1];
-
-    if (isJumping) {
-        // here could add a jump animation
-        verticalVelocity -= gravity * dt;
-        newHeight += verticalVelocity * dt;
-
-        if (newHeight <= groundLevel) {
-            newHeight = groundLevel;
-            verticalVelocity = 0;
-            isJumping = false;
-        }
-    }
-
-    // apply the vertical movement
-    mushroomTransform.location = vec3.fromValues(position[0], newHeight, position[2]);
-
-    if (moving && !isWalking) {
-        playAnimation(scene, mushroom, "Walk");
-        isWalking = true;
-    }
-
-    if (!moving && isWalking) {
-        pauseAnimation(scene, mushroom, "Walk");
-        isWalking = false;
-    }
-
-    // Move and rotate the mushroom
-    if (moving) {
-        const position = mushroomTransform.location;
-
-        mushroomTransform.location = vec3.fromValues(
-            position[0] + movementX * speed * dt,
-            position[1],
-            position[2] + movementZ * speed * dt
-        );
-
-        const angle = Math.atan2(movementX, movementZ); // angle around the vertical axis
-        const rotation = quat.setAxisAngle(
-            quat.create(),
-            vec3.fromValues(0, 1, 0),
-            angle
-        );
-
-        mushroomTransform.rotation = rotation;
-    }
-}
 
 
 function updateCamera(dt: number) {
@@ -448,9 +360,7 @@ function update(timestamp: number) {
         if (remainingTime === 0) {
             currentState = GameState.LOSE;
 
-            keysPressed.clear();
-            pauseAnimation(scene, mushroom, "Walk");
-            isWalking = false;
+            playerMovement.stop();
         }
     }
 
@@ -485,7 +395,7 @@ function update(timestamp: number) {
     
     else if (currentState === GameState.LEVEL_1 || currentState === GameState.LEVEL_2 || currentState === GameState.LEVEL_3) {
         // Allows the player to actually move in the game (run, jump, gravity)
-        movePlayer(dt);
+        playerMovement.update(dt);
 
         const pickup = pickupMushroom();
         if (pickup == true) {
