@@ -5,7 +5,7 @@ import { render } from "./systems/RenderSystem.ts";
 import { computeTransforms } from "./systems/TransformSystem.ts";
 import { animate as animateScene, playAnimation, pauseAnimation } from "./systems/AnimationSystem.ts";
 import { createBuffers } from "./systems/BufferInitSystem.ts";
-import { GLTFParser } from "./parsers/GLTFParser.ts";
+import { GLTFParser } from "./parsers/GLTFParser.ts"; // probably can delete
 import { Camera } from "./components/Camera.ts";
 import { computeSkins } from "./systems/SkinningSystem.ts";
 import { KeyframeAnimations } from "./components/KeyframeAnimation.ts";
@@ -15,25 +15,12 @@ import { quat, vec3 } from "gl-matrix";
 import { Mesh } from "./components/Mesh.ts";
 import type { Entity } from "./Entity.ts";
 
-// LOAD MUSHROOM
-const mushroomParser = new GLTFParser();
-const mushroomContent = await fetch("data/mushroom.gltf").then((r) => r.text());
-mushroomParser.setJson(mushroomContent, 'data/');
-const mushroomScene = await mushroomParser.parseScene(0);
-
-// LOAD GROUND
-const groundParser = new GLTFParser();
-const groundContent = await fetch("data/ground.gltf").then((r) => r.text());
-groundParser.setJson(groundContent, 'data/');
-const groundScene = await groundParser.parseScene(0);
+//added na novo
+import { loadScene } from "./game/setup/LoadScene.ts";
 
 
-// add the ground and the mushroom to the scene
-const scene = mushroomScene;
-for (const entity of groundScene.entities) {
-    scene.addEntity(entity);
-}
-
+// LOAD SCENE
+const { scene, mushroomContent } = await loadScene();
 
 // find the mushroom player
 const mushroom = scene.getEntityByName("MushroomRig")!;
