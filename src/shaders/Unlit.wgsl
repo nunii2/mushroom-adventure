@@ -44,10 +44,10 @@ fn vertex(input:VertexInput) -> VertexOutput {
 
     var output: VertexOutput;
     output.position = camera.projection * camera.view * worldPosition;
-    output.uv = input.uv;
+    output.uv = input.uv; 
 
     // transform normal with model matrix
-    output.normal = normalize((model.matrix * vec4f(input.normal, 0.0)).xyz);
+    output.normal = normalize((model.matrix * vec4f(input.normal, 0.0)).xyz); 
     output.worldPosition = worldPosition.xyz;
 
     return output;
@@ -103,4 +103,7 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
     let ambientFactor = ambient * ambientColor;
     return vec4f(materialColor.rgb * lightColor * (lambertFactor + ambientFactor), materialColor.a);
 
+    //graphical effects - glowing mushrooms
+    //particles - fireflies npr.
+    //instance the trees 
 }
