@@ -3,6 +3,7 @@ import type { Entity } from "../../Entity.ts";
 import type { Scene } from "../../Scene.ts";
 import { Transform } from "../../components/Transform.ts";
 import {playAnimation,pauseAnimation} from "../../systems/AnimationSystem.ts";
+import { CollisionSystem } from "./CollisionSystem.ts";
 
 export class PlayerMovement {
     private mushroom: Entity;
@@ -15,13 +16,15 @@ export class PlayerMovement {
     private groundLevel: number;
     private jumpForce = 7.0;
 
+    private collisionSystem: CollisionSystem;
 
-    constructor(scene: Scene, mushroom: Entity, keysPressed: Set<string>) {
+    constructor(scene: Scene, mushroom: Entity, keysPressed: Set<string>, collisionSystem: CollisionSystem) {
         this.scene = scene;
         this.mushroom = mushroom;
         this.keysPressed = keysPressed;
         this.mushroomTransform = mushroom.getComponent(Transform)!;
         this.groundLevel = this.mushroomTransform.location[1];
+        this.collisionSystem = collisionSystem;
     }
 
     jump() {
@@ -101,13 +104,15 @@ export class PlayerMovement {
         }
 
         if (moving) {
+
             const position = this.mushroomTransform.location;
 
-            this.mushroomTransform.location = vec3.fromValues(
-                position[0] + movementX * speed * dt,
-                position[1],
-                position[2] + movementZ * speed * dt
-            );
+            const dx = movementX * speed * dt;
+            const dz = movementZ * speed * dt;
+
+            const newPosition = this.collisionSystem.move(position, dx, dz);
+
+            this.mushroomTransform.location = newPosition;
 
             const angle = Math.atan2(movementX, movementZ);
 

@@ -18,6 +18,12 @@ export async function loadScene() {
     // load a spruce tree
     const spruceContent = await fetch("data/spruce.gltf").then((r) => r.text());
 
+    // TRANSFORMATIONS
+    const ground = groundScene.getEntityByName("Plane");
+    const groundTransform = ground.getComponent(Transform);
+    groundTransform.scale = vec3.fromValues(50, 50, 50);
+
+    // spruce translations
     const treePositions = [
         vec3.fromValues(5, 0, -17), // (x, y, z) (x: positive - right, negative - left, z: positive - front, negative - back)
         vec3.fromValues(-15, 0, -9),
@@ -40,11 +46,11 @@ export async function loadScene() {
         const spruceScene = await spruceParser.parseScene(0);
 
         const tree = spruceScene.getEntityByName("Spruce");
-        const transform = tree.getComponent(Transform);
+        const spruceTransform = tree.getComponent(Transform);
 
-        transform.location = vec3.fromValues(treePositions[i][0], treePositions[i][1] + 4.82, treePositions[i][2]);
-        transform.scale = vec3.fromValues(2.5 , 2.5, 2.5);
-        //transform.rotation = rotations[i];
+        spruceTransform.location = vec3.fromValues(treePositions[i][0], treePositions[i][1] + 4.82, treePositions[i][2]);
+        spruceTransform.scale = vec3.fromValues(2.5 , 2.5, 2.5);
+        //spruceTransform.rotation = rotations[i];
 
         for (const entity of spruceScene.entities) {
             scene.addEntity(entity);
@@ -54,7 +60,6 @@ export async function loadScene() {
     for (const entity of groundScene.entities) {
         scene.addEntity(entity);
     }
-
 
     return {scene, mushroomContent};
 }
