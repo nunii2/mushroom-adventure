@@ -1,128 +1,140 @@
-import { vec3, quat } from "gl-matrix";
-import type { Entity } from "../../Entity.ts";
-import type { Scene } from "../../Scene.ts";
-import { Transform } from "../../components/Transform.ts";
-import {playAnimation,pauseAnimation} from "../../systems/AnimationSystem.ts";
-import { CollisionSystem } from "./CollisionSystem.ts";
+    import { vec3, quat } from "gl-matrix";
+    import type { Entity } from "../../Entity.ts";
+    import type { Scene } from "../../Scene.ts";
+    import { Transform } from "../../components/Transform.ts";
+    import {playAnimation,resetAnimation, pauseAnimation} from "../../systems/AnimationSystem.ts";
+    import { CollisionSystem } from "./CollisionSystem.ts";
 
-export class PlayerMovement {
-    private mushroom: Entity;
-    private scene: Scene;
-    private mushroomTransform: Transform;
-    private keysPressed: Set<string>;
-    private isWalking = false;
-    private isJumping = false;
-    private verticalVelocity = 0;
-    private groundLevel: number;
-    private jumpForce = 7.0;
+    export class PlayerMovement {
+        private mushroom: Entity;
+        private scene: Scene;
+        private mushroomTransform: Transform;
+        private keysPressed: Set<string>;
+        private isWalking = false;
 
-    private collisionSystem: CollisionSystem;
+        private jumpCount = 0;
+        private maxJumps = 2;
+        private verticalVelocity = 0;
+        private groundLevel: number;
+        private jumpForce = 7.0;
 
-    constructor(scene: Scene, mushroom: Entity, keysPressed: Set<string>, collisionSystem: CollisionSystem) {
-        this.scene = scene;
-        this.mushroom = mushroom;
-        this.keysPressed = keysPressed;
-        this.mushroomTransform = mushroom.getComponent(Transform)!;
-        this.groundLevel = this.mushroomTransform.location[1];
-        this.collisionSystem = collisionSystem;
-    }
+        private collisionSystem: CollisionSystem;
 
-    jump() {
-        if (this.isJumping) {
-            return;
-        }
-        this.isJumping = true;
-        this.verticalVelocity = this.jumpForce;
-    }
-
-    stop() {
-        this.keysPressed.clear();
-        if (this.isWalking) {
-            pauseAnimation(this.scene, this.mushroom, "Walk");
-            this.isWalking = false;
-        }
-    }
-
-    update(dt: number) {
-        const speed = 5.0;
-        const gravity = 18.0;
-
-        let movementX = 0;
-        let movementZ = 0;
-
-        if (this.keysPressed.has("w")) {
-            movementZ -= 1;
+        constructor(scene: Scene, mushroom: Entity, keysPressed: Set<string>, collisionSystem: CollisionSystem) {
+            this.scene = scene;
+            this.mushroom = mushroom;
+            this.keysPressed = keysPressed;
+            this.mushroomTransform = mushroom.getComponent(Transform)!;
+            this.groundLevel = this.mushroomTransform.location[1];
+            this.collisionSystem = collisionSystem;
         }
 
-        if (this.keysPressed.has("s")) {
-            movementZ += 1;
+        jump() {
+            if (this.jumpCount >= this.maxJumps) {
+                return;
+            }
+
+            if (this.jumpCount === 1 && this.mushroomTransform.location[1] <= this.groundLevel) {
+                return;
+            }
+
+            this.jumpCount++;
+            this.verticalVelocity = this.jumpForce;
         }
 
-        if (this.keysPressed.has("a")) {
-            movementX -= 1;
-        }
+        stop() {
+            this.keysPressed.clear();
 
-        if (this.keysPressed.has("d")) {
-            movementX += 1;
-        }
-
-
-        const length = Math.sqrt( movementX * movementX + movementZ * movementZ);
-
-        if (length > 0) {
-            movementX /= length;
-            movementZ /= length;
-        }
-
-        const moving = length > 0;
-
-        const position = this.mushroomTransform.location;
-        let newHeight = position[1];
-
-        if (this.isJumping) {
-            this.verticalVelocity -= gravity * dt;
-            newHeight += this.verticalVelocity * dt;
-
-            if (newHeight <= this.groundLevel) {
-                newHeight = this.groundLevel;
-                this.verticalVelocity = 0;
-                this.isJumping = false;
+            if (this.isWalking) {
+                pauseAnimation(this.scene, this.mushroom, "Walk");
+                this.isWalking = false;
             }
         }
 
-        this.mushroomTransform.location = vec3.fromValues( position[0], newHeight, position[2]);
+        update(dt: number) {
+            const walkSpeed = 5.0;
+            const gravity = 18.0;
+            const sprintMultiplier = 2.5;
 
-        // Start or stop walking animation
-        if (moving && !this.isWalking) {
-            playAnimation(this.scene, this.mushroom, "Walk");
-            this.isWalking = true;
-        }
+            let movementX = 0;
+            let movementZ = 0;
 
-        if (!moving && this.isWalking) {
-            pauseAnimation(this.scene, this.mushroom, "Walk");
-            this.isWalking = false;
-        }
 
-        if (moving) {
+            if (this.keysPressed.has("w")) {
+                movementZ -= 1;
+            }
+
+            if (this.keysPressed.has("s")) {
+                movementZ += 1;
+            }
+
+            if (this.keysPressed.has("a")) {
+                movementX -= 1;
+            }
+
+            if (this.keysPressed.has("d")) {
+                movementX += 1;
+            }
+
+
+            let length = Math.sqrt( movementX * movementX + movementZ * movementZ);
+            
+            if (length > 0) {
+                movementX /= length;
+                movementZ /= length;
+            }
+
+            const moving = length > 0;
+            const sprinting = moving && this.keysPressed.has("shift");
+            const speed = sprinting ? walkSpeed * sprintMultiplier : walkSpeed;
 
             const position = this.mushroomTransform.location;
+            let newHeight = position[1];
 
-            const dx = movementX * speed * dt;
-            const dz = movementZ * speed * dt;
+            if (this.jumpCount > 0) {
+                this.verticalVelocity -= gravity * dt;
+                newHeight += this.verticalVelocity * dt;
 
-            const newPosition = this.collisionSystem.move(position, dx, dz);
+                if (newHeight <= this.groundLevel) {
+                    newHeight = this.groundLevel;
+                    this.verticalVelocity = 0;
+                    this.jumpCount = 0;
+                }
+            }
 
-            this.mushroomTransform.location = newPosition;
+            this.mushroomTransform.location = vec3.fromValues( position[0], newHeight, position[2]);
 
-            const angle = Math.atan2(movementX, movementZ);
+            // Start or stop walking animation
+            if (moving && !this.isWalking) {
+                playAnimation(this.scene, this.mushroom, "Walk");
+                this.isWalking = true;
+            }
 
-            const rotation = quat.setAxisAngle(
-                quat.create(),
-                vec3.fromValues(0, 1, 0),
-                angle
-            );
+            if (!moving && this.isWalking) {
+                pauseAnimation(this.scene, this.mushroom, "Walk");
+                this.isWalking = false;
+            }
 
-            this.mushroomTransform.rotation = rotation;
+            if (moving) {
+
+                const position = this.mushroomTransform.location;
+
+                const dx = movementX * speed * dt;
+                const dz = movementZ * speed * dt;
+
+                const newPosition = this.collisionSystem.move(position, dx, dz);
+
+                this.mushroomTransform.location = newPosition;
+
+                const angle = Math.atan2(movementX, movementZ);
+
+                const rotation = quat.setAxisAngle(
+                    quat.create(),
+                    vec3.fromValues(0, 1, 0),
+                    angle
+                );
+
+                this.mushroomTransform.rotation = rotation;
+            }
         }
     }
-}
