@@ -18,7 +18,7 @@ export function render(state: RenderState, scene: Scene) {
             view: canvasTexture.createView(),
             loadOp: 'clear',
             storeOp: 'store',
-            clearValue: [0.3, 0.6, 0.8, 1.0]
+            clearValue: [0.71, 0.84, 0.76, 1.0]  
         }],
         depthStencilAttachment: {
             view: depthView,
