@@ -10,8 +10,8 @@ import { Camera } from "./components/Camera.ts";
 import { computeSkins } from "./systems/SkinningSystem.ts";
 import { KeyframeAnimations } from "./components/KeyframeAnimation.ts";
 
-import { Transform } from "./components/Transform.ts";
-import { vec3 } from "gl-matrix";
+import { Transform, TransformType } from "./components/Transform.ts";
+import { vec3, } from "gl-matrix";
 import { Mesh } from "./components/Mesh.ts";
 import type { Entity } from "./Entity.ts";
 
@@ -20,6 +20,7 @@ import { loadScene } from "./game/LoadScene.ts";
 import { PlayerMovement } from "./game/logic/PlayerMovement.ts";
 import { CollectibleSystem } from "./game/logic/CollectibleSystem.ts";
 import { GameFlow, GameState } from "./game/GameFlow.ts";
+import { CollisionSystem } from "./game/logic/CollisionSystem.ts";
 
 // LOAD SCENE
 const { scene, mushroomContent } = await loadScene();
@@ -33,12 +34,11 @@ await collectibleSystem.initialize();
 const mushroom = scene.getEntityByName("MushroomRig")!;
 const mushroomTransform = mushroom.getComponent(Transform)!;
 
-const tree = scene.getEntityByName("Spruce")
-
 // Get the camera
 const cameraEntity = scene.getEntitiesByComponent(Camera)[0];
 const cameraTransform = cameraEntity.getComponent(Transform)!;
 const cameraOffset = vec3.fromValues(0, 9, 26)
+
 
 // ------ Game State & Objective Logic ------ //
 
@@ -71,7 +71,8 @@ const gameFlow = new GameFlow({
 
 // PLAYER MOVEMENT
 const keysPressed = new Set<string>();
-const playerMovement = new PlayerMovement(scene, mushroom, keysPressed);
+const collisionSystem = new CollisionSystem();
+const playerMovement = new PlayerMovement(scene, mushroom, keysPressed, collisionSystem);
 
 window.addEventListener("keydown", (event) => {
     const key = event.key.toLowerCase();
