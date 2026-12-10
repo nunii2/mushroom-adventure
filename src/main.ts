@@ -18,9 +18,15 @@ import type { Entity } from "./Entity.ts";
 //added na novo
 import { loadScene } from "./game/setup/LoadScene.ts";
 import { PlayerMovement } from "./game/systems/PlayerMovement.ts";
+import { CollectibleSystem } from "./game/systems/CollectibleSystem.ts";
 
 // LOAD SCENE
 const { scene, mushroomContent } = await loadScene();
+
+// for picking up mushrooms
+const collectibleSystem = new CollectibleSystem(scene, mushroomContent);
+
+await collectibleSystem.initialize();
 
 // find the mushroom player
 const mushroom = scene.getEntityByName("MushroomRig")!;
@@ -30,58 +36,6 @@ const mushroomTransform = mushroom.getComponent(Transform)!;
 const cameraEntity = scene.getEntitiesByComponent(Camera)[0];
 const cameraTransform = cameraEntity.getComponent(Transform)!;
 const cameraOffset = vec3.fromValues(0, 9, 26)
-
-
-// load the existing mushroom character as a collectible for now (each mushroom has its own model parts and pickup state)
-type Collectible = {
-    transform: Transform;
-    entities: Entity[];
-    pickedUp: boolean;
-};
-
-const collectibles: Collectible[] = [];
-
-// we can change this later so that the locations are random every time
-const collectiblePositions = [
-    vec3.fromValues(10, 0, -7),
-    vec3.fromValues(-6, 0, -3),
-    vec3.fromValues(0, 0, 10)
-];
-
-const visibleParts = new Set(["Body", "Cap", "Cap underside"]);
-
-for (const position of collectiblePositions) {
-    const parser = new GLTFParser();
-    await parser.setJson(mushroomContent, "data/");
-
-    const collectibleScene = await parser.parseScene(0);
-
-    const root = collectibleScene.getEntityByName("MushroomRig");
-
-    const transform = root.getComponent(Transform);
-
-    transform.location = vec3.clone(position);
-    transform.scale = vec3.fromValues(0.35, 0.35, 0.35);
-
-    const entities = collectibleScene.entities.filter(
-        (entity) => !entity.getComponent(Camera)
-    );
-
-    for (const entity of entities) {
-        if (!visibleParts.has(entity.name ?? "")) {
-            entity.removeComponent(Mesh);
-        }
-
-        entity.removeComponent(KeyframeAnimations);
-        scene.addEntity(entity);
-    }
-
-    collectibles.push({
-        transform,
-        entities,
-        pickedUp: false
-    });
-}
 
 
 // ------ Game State & Objective Logic ------ //
@@ -132,34 +86,6 @@ const afterLevel3 = [
 let dialogueLines: string[] = [];
 let dialogueIndex = 0;
 let stateAfterDialogue: GameState = GameState.LEVEL_2;
-
-
-function pickupMushroom(): boolean {
-    for (const collectible of collectibles) {
-        if (collectible.pickedUp) {
-            continue;
-        }
-
-        const distance = vec3.distance(
-            mushroomTransform.location,
-            collectible.transform.location
-        );
-
-        if (distance > 0.8) {
-            continue;
-        }
-
-        for (const entity of collectible.entities) {
-            scene.removeEntity(entity);
-        }
-
-        collectible.pickedUp = true;
-
-        return true;
-    }
-
-    return false;
-}
 
 // PLAYER MOVEMENT
 
@@ -397,8 +323,7 @@ function update(timestamp: number) {
         // Allows the player to actually move in the game (run, jump, gravity)
         playerMovement.update(dt);
 
-        const pickup = pickupMushroom();
-        if (pickup == true) {
+        if (collectibleSystem.tryPickup(mushroomTransform)) {
             collected++;
         }
 
