@@ -1,4 +1,6 @@
 import { GLTFParser } from "../parsers/GLTFParser.ts";
+import { Transform } from "../components/Transform.ts";
+import { vec3, quat } from "gl-matrix";
 
 export async function loadScene() {
     // LOAD MUSHROOM
@@ -13,10 +15,46 @@ export async function loadScene() {
     groundParser.setJson(groundContent, 'data/');
     const groundScene = await groundParser.parseScene(0);
 
+    // load a spruce tree
+    const spruceContent = await fetch("data/spruce.gltf").then((r) => r.text());
+
+    const treePositions = [
+        vec3.fromValues(5, 0, -17), // (x, y, z) (x: positive - right, negative - left, z: positive - front, negative - back)
+        vec3.fromValues(-15, 0, -9),
+        vec3.fromValues(16, 0, 10)
+    ];
+
+    const rotations = [
+        (quat.setAxisAngle(quat.create(), vec3.fromValues(0, 1, 0), Math.PI / 6)),
+        (quat.setAxisAngle(quat.create(), vec3.fromValues(0, 1, 0), Math.PI / 6)),
+        (quat.setAxisAngle(quat.create(), vec3.fromValues(0, 1, 0), Math.PI / 6)),
+    ];
+    
+
     const scene = mushroomScene;
+
+    for (var i in treePositions) {
+        
+        const spruceParser = new GLTFParser();
+        await spruceParser.setJson(spruceContent, "data/");
+        const spruceScene = await spruceParser.parseScene(0);
+
+        const tree = spruceScene.getEntityByName("Spruce");
+        const transform = tree.getComponent(Transform);
+
+        transform.location = vec3.fromValues(treePositions[i][0], treePositions[i][1] + 4.82, treePositions[i][2]);
+        transform.scale = vec3.fromValues(2.5 , 2.5, 2.5);
+        //transform.rotation = rotations[i];
+
+        for (const entity of spruceScene.entities) {
+            scene.addEntity(entity);
+        }
+    }
+
     for (const entity of groundScene.entities) {
         scene.addEntity(entity);
     }
+
 
     return {scene, mushroomContent};
 }

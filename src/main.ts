@@ -33,6 +33,8 @@ await collectibleSystem.initialize();
 const mushroom = scene.getEntityByName("MushroomRig")!;
 const mushroomTransform = mushroom.getComponent(Transform)!;
 
+const tree = scene.getEntityByName("Spruce")
+
 // Get the camera
 const cameraEntity = scene.getEntitiesByComponent(Camera)[0];
 const cameraTransform = cameraEntity.getComponent(Transform)!;
