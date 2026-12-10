@@ -16,9 +16,10 @@ import { Mesh } from "./components/Mesh.ts";
 import type { Entity } from "./Entity.ts";
 
 //added na novo
-import { loadScene } from "./game/setup/LoadScene.ts";
-import { PlayerMovement } from "./game/systems/PlayerMovement.ts";
-import { CollectibleSystem } from "./game/systems/CollectibleSystem.ts";
+import { loadScene } from "./game/LoadScene.ts";
+import { PlayerMovement } from "./game/logic/PlayerMovement.ts";
+import { CollectibleSystem } from "./game/logic/CollectibleSystem.ts";
+import { GameFlow, GameState } from "./game/GameFlow.ts";
 
 // LOAD SCENE
 const { scene, mushroomContent } = await loadScene();
@@ -37,27 +38,16 @@ const cameraEntity = scene.getEntitiesByComponent(Camera)[0];
 const cameraTransform = cameraEntity.getComponent(Transform)!;
 const cameraOffset = vec3.fromValues(0, 9, 26)
 
-
 // ------ Game State & Objective Logic ------ //
 
-// From now we have three levels and one screen for the beggining and one for the end.
-// added also a level for when you lose 
-enum GameState {INTRO, LEVEL_1, LEVEL_2, LEVEL_3, DIALOGUE, WIN, LOSE}
-
-let currentState = GameState.INTRO;
-// We need a variable to count the mushrooms recollected that is the main objective of the game: RECOLLECT THE MuSHROOMS. 
 let collected = 0;
-
-const timeLimit = 300;
+const timeLimit = 120;
 let remainingTime = timeLimit;
 
-const introLines = ["some text to start, talk to the grandma"];
-let currentLine = 0;
-
+// UI elements
 const dialogueBox = document.getElementById("dialogue-box")!;
 const dialogueText = document.getElementById("dialogue-text")!;
 const Counter = document.getElementById("counter")!;
-
 const timerDisplay = document.getElementById("timer")!;
 
 function updateTimerDisplay() {
@@ -69,114 +59,67 @@ function updateTimerDisplay() {
         `Time: ${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-dialogueText.textContent = introLines[0];
-const afterLevel1 = [
-    "Girl: I brought the mushrooms.",
-    "Grandmother: Thank you. Tomorrow, I will need more."
-];
-const afterLevel2 = [
-    "Girl: Here is another basket.",
-    "Grandmother: There is still more to gather."
-];
-const afterLevel3 = [
-    "Girl: I brought the last basket.",
-    "Grandmother: Come and rest."
-];
-
-let dialogueLines: string[] = [];
-let dialogueIndex = 0;
-let stateAfterDialogue: GameState = GameState.LEVEL_2;
+// Game state and dialogue are now managed by GameFlow.
+const gameFlow = new GameFlow({
+    dialogueBox,
+    dialogueText,
+    counter: Counter,
+    timerDisplay
+});
 
 // PLAYER MOVEMENT
-
 const keysPressed = new Set<string>();
-
 const playerMovement = new PlayerMovement(scene, mushroom, keysPressed);
-
-function startDialogue(lines: string[], nextState: GameState) {
-    // Remember the conversation and its destination.
-    dialogueLines = lines;
-    dialogueIndex = 0;
-    stateAfterDialogue = nextState;
-    currentState = GameState.DIALOGUE;
-
-    playerMovement.stop();
-
-    dialogueBox.style.display = "block";
-    dialogueText.textContent = dialogueLines[dialogueIndex];
-    dialogueBox.querySelector("small")?.removeAttribute("hidden");
-
-    Counter.style.display = "none";
-    timerDisplay.style.display = "none";
-}
-
-function advanceDialogue() {
-    dialogueIndex++;
-
-    if (dialogueIndex < dialogueLines.length) {
-        dialogueText.textContent = dialogueLines[dialogueIndex];
-        return;
-    }
-
-    currentState = stateAfterDialogue;
-    dialogueBox.style.display = "none";
-
-    // Prepare a fresh counter and timer when entering another level.
-    if (currentState === GameState.LEVEL_1 || currentState === GameState.LEVEL_2 || currentState === GameState.LEVEL_3) {
-        collected = 0;
-        remainingTime = timeLimit;
-        updateTimerDisplay();
-
-        Counter.textContent =
-            currentState === GameState.LEVEL_1
-                ? "Level 1 - Mushrooms: 0 / 3"
-                : currentState === GameState.LEVEL_2
-                    ? "Level 2 - Mushrooms: 0 / 5"
-                    : "Level 3 - Mushrooms: 0 / 8";
-
-        Counter.style.display = "block";
-        timerDisplay.style.display = "block";
-    }
-}
 
 window.addEventListener("keydown", (event) => {
     const key = event.key.toLowerCase();
 
-    if (currentState === GameState.DIALOGUE) {
+    // Handle dialogue.
+    if (gameFlow.state === GameState.DIALOGUE) {
         if (event.code === "Space") {
             event.preventDefault();
 
             if (!event.repeat) {
-               advanceDialogue();
+                const enteredNextLevel = gameFlow.advanceDialogue();
+
+                // Reset the objective and timer when entering a new level.
+                if (enteredNextLevel) {
+                    collected = 0;
+                    remainingTime = timeLimit;
+                    updateTimerDisplay();
+                }
             }
         }
 
         return;
     }
 
-    // The if is so that space moves on from the intro and allows the player to actually start the gameplay
-    // It also preserves the fact that the player cant move in the intro or win screen
-    if (currentState === GameState.INTRO) {
+    // Start the game from the intro screen.
+    if (gameFlow.state === GameState.INTRO) {
         if (event.code === "Space") {
             event.preventDefault();
 
-            currentState = GameState.LEVEL_1;
-            dialogueBox.style.display = "none";
-            Counter.style.display = "block";
+            gameFlow.startGame();
+
+            collected = 0;
             remainingTime = timeLimit;
             updateTimerDisplay();
-            timerDisplay.style.display = "block";
         }
 
         return;
     }
 
-    if (currentState === GameState.WIN || currentState === GameState.LOSE) {
+    // Do not allow movement after winning or losing.
+    if (
+        gameFlow.state === GameState.WIN ||
+        gameFlow.state === GameState.LOSE
+    ) {
         return;
     }
 
+    // Normal gameplay input.
     keysPressed.add(key);
-    
+
     if (event.code === "Space") {
         event.preventDefault();
         playerMovement.jump();
@@ -277,77 +220,77 @@ function update(timestamp: number) {
     const dt = (timestamp - lastTime) / 1000;
     lastTime = timestamp;
 
-    const insideLevel = currentState === GameState.LEVEL_1 || currentState === GameState.LEVEL_2 || currentState === GameState.LEVEL_3;
+    const insideLevel = gameFlow.isGameplay;
 
     if (insideLevel) {
         remainingTime = Math.max(0, remainingTime - dt);
         updateTimerDisplay();
 
         if (remainingTime === 0) {
-            currentState = GameState.LOSE;
-
+            gameFlow.lose();
             playerMovement.stop();
         }
     }
 
-    // And for each scene we just show the entities we want. 
-    if (currentState === GameState.INTRO) {
-        dialogueBox.style.display = "block";
-        dialogueText.textContent = "The dialog betwen mushroom and grandma";
-        // show the necessary entityes:
-        /*
-        const grandma = scene.getEntityByName("Grandma");
-        grandmaTransform.location = vec3.fromValues(grandmaTransform.location[0], 0, grandmaTransform.location[2]); // Shown
-        */
+    // Handle the current game state.
 
+    if (gameFlow.state === GameState.INTRO) {
+        // Keep the player visible in the correct starting position.
         const mushroom = scene.getEntityByName("Mushroom");
-        mushroomTransform.location = vec3.fromValues(mushroomTransform.location[0], 0, mushroomTransform.location[2]); // La posem a la vista
+
+        mushroomTransform.location = vec3.fromValues(
+            mushroomTransform.location[0],
+            0,
+            mushroomTransform.location[2]
+        );
     }
 
-    else if (currentState === GameState.WIN) {
-        Counter.style.display = "none";
-        timerDisplay.style.display = "none";
-        dialogueBox.style.display = "block";
-        dialogueText.textContent = "CONGRATULATIONS! Grandma won't get ill!";
-        dialogueBox.querySelector("small")?.setAttribute("hidden", "");
+    else if (gameFlow.state === GameState.WIN) {
+        gameFlow.showWin();
     }
 
-    else if (currentState === GameState.LOSE) {
-        Counter.style.display = "none";
-        dialogueBox.style.display = "block";
-        dialogueText.textContent = "Time's up! Grandma won't be happy.";
-        dialogueBox.querySelector("small")?.setAttribute("hidden", "");
+    else if (gameFlow.state === GameState.LOSE) {
+        gameFlow.showLose();
     }
-    
-    else if (currentState === GameState.LEVEL_1 || currentState === GameState.LEVEL_2 || currentState === GameState.LEVEL_3) {
-        // Allows the player to actually move in the game (run, jump, gravity)
+
+    else if (gameFlow.isGameplay) {
+
+        // Player movement.
         playerMovement.update(dt);
 
+        // Check whether the player collected a mushroom.
         if (collectibleSystem.tryPickup(mushroomTransform)) {
             collected++;
         }
 
-        if (currentState === GameState.LEVEL_1) {
+        // Update the counter and check level completion.
+        if (gameFlow.state === GameState.LEVEL_1) {
             Counter.textContent = `Level 1 - Mushrooms: ${collected} / 3`;
 
             if (collected >= 3) {
-                startDialogue(afterLevel1, GameState.LEVEL_2);
+                gameFlow.completeLevel(1);
+                playerMovement.stop();
             }
-        } else if (currentState === GameState.LEVEL_2) {
+        }
+
+        else if (gameFlow.state === GameState.LEVEL_2) {
             Counter.textContent = `Level 2 - Mushrooms: ${collected} / 5`;
 
             if (collected >= 5) {
-                startDialogue(afterLevel2, GameState.LEVEL_3);
+                gameFlow.completeLevel(2);
+                playerMovement.stop();
             }
-        } else if (currentState === GameState.LEVEL_3) {
+        }
+
+        else if (gameFlow.state === GameState.LEVEL_3) {
             Counter.textContent = `Level 3 - Mushrooms: ${collected} / 8`;
 
             if (collected >= 8) {
-                startDialogue(afterLevel3, GameState.WIN);
+                gameFlow.completeLevel(3);
+                playerMovement.stop();
             }
         }
     }
-
 
     animateScene(scene, dt);
     updateCamera(dt);

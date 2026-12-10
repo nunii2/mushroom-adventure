@@ -1,4 +1,4 @@
-import { GLTFParser } from "../../parsers/GLTFParser.ts";
+import { GLTFParser } from "../parsers/GLTFParser.ts";
 
 export async function loadScene() {
     // LOAD MUSHROOM
