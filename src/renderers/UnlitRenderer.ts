@@ -44,7 +44,7 @@ export class UnlitRenderer {
             label: 'UnlitCameraLayout',
             entries: [{
                 binding: 0,  // View + Projection matrix
-                visibility: GPUShaderStage.VERTEX,
+                visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
                 buffer: { type: 'uniform' }
             }]
         });
