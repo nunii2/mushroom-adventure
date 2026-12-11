@@ -112,8 +112,8 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
     let ambientFactor = ambient * ambientColor;
 
     // specular
-    let ks = 0.5;
-    let p = 32.0; // higher p, smaller highlight
+    let ks = 0.7;
+    let p = 20.0; // higher p, smaller highlight
     let specularColor = vec3(1.0, 1.0, 1.0);
     var specular = vec3(0.0);
     if (max(dot(N, L), 0.0) > 0) { //no highlight where surfaces away
