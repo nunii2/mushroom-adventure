@@ -18,10 +18,20 @@ export async function loadScene() {
     // load a spruce tree
     const spruceContent = await fetch("data/spruce.gltf").then((r) => r.text());
 
-    // TRANSFORMATIONS
+    const crystalParser = new GLTFParser();
+    const crystalContent = await fetch("data/crystal.gltf").then((r) => r.text());
+    crystalParser.setJson(crystalContent, 'data/');
+    const crystalScene = await crystalParser.parseScene(0);
+
+    // TRANSFORMATIONS ---------------------------------------------------------------
     const ground = groundScene.getEntityByName("Plane");
     const groundTransform = ground.getComponent(Transform);
     groundTransform.scale = vec3.fromValues(50, 50, 50);
+
+    //crystal trans
+    const crystal = crystalScene.getEntityByName("Icosphere");
+    const crystalTransform = crystal.getComponent(Transform);
+    crystalTransform.location = vec3.fromValues(8, 0, 8);
 
     // spruce translations
     const treePositions = [
@@ -58,6 +68,10 @@ export async function loadScene() {
     }
 
     for (const entity of groundScene.entities) {
+        scene.addEntity(entity);
+    }
+
+    for(const entity of crystalScene.entities) {
         scene.addEntity(entity);
     }
 
