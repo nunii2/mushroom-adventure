@@ -81,6 +81,12 @@ fn vertexSkinned(input: SkinnedVertexInput) -> VertexOutput {
 
 }
 
+fn cameraPosition() -> vec3f {
+    let R = mat3x3f(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz);
+    let t = camera.view[3].xyz;
+    return -(transpose(R) * t);
+}
+
 @fragment
 fn fragment(input: VertexOutput) -> @location(0) vec4f {
 
@@ -92,18 +98,28 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
     // direction from surface to light, similar to what we did in the labs
     let L = normalize(lightPosition - input.worldPosition);
     let N = normalize(input.normal); // surface normal
+    let V = normalize(cameraPosition() - input.worldPosition); // surface -> camera
+    let R = reflect(-L, N);  // L points to light, so negate
 
     let distance = length(lightPosition - input.worldPosition);
     let attenuation = 1.0 / (distance * distance);
+    //diffuse
     let lightIntensity = 23 * lightColor * attenuation;
-    let lambertFactor = max(dot(L, N), 0.0) * lightIntensity;
+    let diffuse = max(dot(L, N), 0.0) * lightIntensity;
     
-    let ambient = 0.4;
+    let ambient = 0.4; //ambient
     let ambientColor = vec3(1.0, 1.0, 1.0);
     let ambientFactor = ambient * ambientColor;
-    return vec4f(materialColor.rgb * lightColor * (lambertFactor + ambientFactor), materialColor.a);
 
-    //graphical effects - glowing mushrooms
-    //particles - fireflies npr.
-    //instance the trees 
+    // specular
+    let ks = 0.5;
+    let p = 32.0; // higher p, smaller highlight
+    let specularColor = vec3(1.0, 1.0, 1.0);
+    var specular = vec3(0.0);
+    if (max(dot(N, L), 0.0) > 0) { //no highlight where surfaces away
+        specular = ks * pow(max(dot(R, V), 0.0), p) * specularColor * lightIntensity;
+    }
+    let rgb = materialColor.rgb * (diffuse + ambient) + specular;
+    return vec4f(rgb, materialColor.a);
+
 }
