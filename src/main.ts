@@ -25,6 +25,14 @@ import { CollisionSystem } from "./game/logic/CollisionSystem.ts";
 // LOAD SCENE
 const { scene, mushroomContent } = await loadScene();
 
+// background music
+
+const soundtrack = new Audio("data/soundtrack.mp3");
+
+soundtrack.loop = true;
+soundtrack.volume = 0.4; 
+soundtrack.preload = "auto";
+
 // for picking up mushrooms
 const collectibleSystem = new CollectibleSystem(scene, mushroomContent);
 
@@ -103,6 +111,8 @@ window.addEventListener("keydown", (event) => {
             event.preventDefault();
 
             gameFlow.startGame();
+
+            soundtrack.play();
 
             collected = 0;
             remainingTime = timeLimit;
@@ -236,6 +246,7 @@ function update(timestamp: number) {
     }
 
     // Handle the current game state.
+    
 
     if (gameFlow.state === GameState.INTRO) {
         // Keep the player visible in the correct starting position.
@@ -249,15 +260,17 @@ function update(timestamp: number) {
     }
 
     else if (gameFlow.state === GameState.WIN) {
+        soundtrack.pause();
         gameFlow.showWin();
     }
 
     else if (gameFlow.state === GameState.LOSE) {
+        soundtrack.pause();
         gameFlow.showLose();
     }
 
     else if (gameFlow.isGameplay) {
-
+        
         // Player movement.
         playerMovement.update(dt);
 
