@@ -30,7 +30,7 @@ const { scene, mushroomContent } = await loadScene();
 const soundtrack = new Audio("data/soundtrack.mp3");
 
 soundtrack.loop = true;
-soundtrack.volume = 0.4; 
+soundtrack.volume = 0.6; 
 soundtrack.preload = "auto";
 
 // for picking up mushrooms
