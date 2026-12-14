@@ -18,20 +18,20 @@ export async function loadScene() {
     // load a spruce tree
     const spruceContent = await fetch("data/spruce.gltf").then((r) => r.text());
 
-    const crystalParser = new GLTFParser();
-    const crystalContent = await fetch("data/crystal.gltf").then((r) => r.text());
-    crystalParser.setJson(crystalContent, 'data/');
-    const crystalScene = await crystalParser.parseScene(0);
+    const ravenParser = new GLTFParser();
+    const ravenContent = await fetch("data/raven.gltf").then((r) => r.text());
+    ravenParser.setJson(ravenContent, 'data/');
+    const ravenScene = await ravenParser.parseScene(0);
 
     // TRANSFORMATIONS ---------------------------------------------------------------
     const ground = groundScene.getEntityByName("Plane");
     const groundTransform = ground.getComponent(Transform);
     groundTransform.scale = vec3.fromValues(50, 50, 50);
 
-    //crystal trans
-    const crystal = crystalScene.getEntityByName("Icosphere");
-    const crystalTransform = crystal.getComponent(Transform);
-    crystalTransform.location = vec3.fromValues(8, 0, 8);
+    //raven trans
+    const raven = ravenScene.getEntityByName("Cube.001");
+    const ravenTransform = raven.getComponent(Transform);
+    ravenTransform.location = vec3.fromValues(8, 0, 8);
 
     // spruce translations
     const treePositions = [
@@ -71,7 +71,7 @@ export async function loadScene() {
         scene.addEntity(entity);
     }
 
-    for(const entity of crystalScene.entities) {
+    for(const entity of ravenScene.entities) {
         scene.addEntity(entity);
     }
 
