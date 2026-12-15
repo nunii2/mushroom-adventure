@@ -32,6 +32,7 @@ export async function loadScene() {
     const raven = ravenScene.getEntityByName("Cube.001");
     const ravenTransform = raven.getComponent(Transform);
     ravenTransform.location = vec3.fromValues(8, 0, 8);
+    ravenTransform.scale = vec3.fromValues(2, 2, 2);
 
     // spruce translations
     const treePositions = [

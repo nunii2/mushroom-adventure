@@ -20,7 +20,8 @@ export class CollisionSystem {
     private obstacles: CircleCollider[] = [
         { x: 5, z: -17, radius: 2 },
         { x: -15, z: -9, radius: 2 },
-        { x: 16, z: 10, radius: 2 }
+        { x: 16, z: 10, radius: 2 },
+        {x: 8, z: 8, radius: 1}
     ];
 
     private canOccupy(x: number, z: number): boolean {
