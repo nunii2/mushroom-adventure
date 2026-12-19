@@ -46,7 +46,7 @@ fn vertex(input:VertexInput) -> VertexOutput {
     output.position = camera.projection * camera.view * worldPosition;
     output.uv = input.uv; 
 
-    // transform normal with model matrix
+    // ransform normal with model matrix
     output.normal = normalize((model.matrix * vec4f(input.normal, 0.0)).xyz); 
     output.worldPosition = worldPosition.xyz;
 
@@ -120,6 +120,16 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
         specular = ks * pow(max(dot(R, V), 0.0), p) * specularColor * lightIntensity;
     }
     let rgb = materialColor.rgb * (diffuse + ambient) + specular;
-    return vec4f(rgb, materialColor.a);
+
+    // FOG 
+    // <https://webcodingcenter.com/webgl/specular-lighting-and-fog--linear-and-exponential-fog.html
+    let pixelDistance = length(cameraPosition() - input.worldPosition);
+    let fogDensity = 0.013;
+    let f = clamp(1.0 - exp(-pow(pixelDistance * fogDensity, 2.0)),0.0,1.0);
+    let fogColor: vec3<f32> = vec3f(0.71,0.84,0.76);
+
+    let rgb_fog: vec3<f32> = (1-f) * rgb + f * fogColor; // We do a lineal interpolation with between the fog and the 
+
+    return vec4f(rgb_fog, materialColor.a);
 
 }
