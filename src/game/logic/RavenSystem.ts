@@ -2,6 +2,7 @@ import { mat4, quat, vec3, vec4 } from "gl-matrix";
 import type { Transform } from "../../components/Transform.ts";
 import type { CollisionSystem } from "./CollisionSystem.ts";
 import { RavenPathfinding } from "./RavenPathfinding.ts";
+import { soundSystem } from "../audio/SoundSystem.ts";
 
 enum RavenState {
     PERCHED,
@@ -89,6 +90,7 @@ export class RavenSystem {
         switch (this.state) {
             case RavenState.PERCHED:
                 if (hasMushrooms && distance <= this.detectionRadius && this.visible(camera, projection)) {
+                    soundSystem.playRaven();
                     this.enter(RavenState.TAKEOFF);
                 }
                 break;

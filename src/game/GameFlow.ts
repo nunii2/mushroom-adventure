@@ -38,8 +38,6 @@ export const maxMushrooms = Math.max(...levelData.map(level => level.mushrooms))
 type GameFlowUI = {
     dialogueBox: HTMLElement;
     dialogueText: HTMLElement;
-    counter: HTMLElement;
-    timerDisplay: HTMLElement;
 };
 
 export class GameFlow {
@@ -52,8 +50,6 @@ export class GameFlow {
 
     constructor(private readonly ui: GameFlowUI) {
         this.ui.dialogueBox.style.display = "none";
-        this.ui.counter.style.display = "none";
-        this.ui.timerDisplay.style.display = "none";
     }
 
     get state(): GameState {
@@ -72,10 +68,11 @@ export class GameFlow {
         return this.progressSystem.loadProgress() !== null;
     }
 
-    updateCounter(collected: number): boolean {
-        const required = this.level.mushrooms;
-        this.ui.counter.textContent = `Level ${this.level.number} - Mushrooms: ${collected} / ${required}`;
-        if (collected < required) return false;
+    checkLevelComplete(collected: number): boolean {
+        if (collected < this.level.mushrooms) {
+            return false;
+        }
+
         this.completeLevel(this.level.number);
         return true;
     }
@@ -98,12 +95,7 @@ export class GameFlow {
         ];
 
         this.currentState = levelStates[savedLevel - 1];
-
         this.ui.dialogueBox.style.display = "none";
-
-        this.updateCounter(0);
-        this.ui.counter.style.display = "block";
-        this.ui.timerDisplay.style.display = "block";
     }
 
     pauseGame(): void {
@@ -136,8 +128,6 @@ export class GameFlow {
 
         this.currentState = GameState.MAIN_MENU;
 
-        this.ui.counter.style.display = "none";
-        this.ui.timerDisplay.style.display = "none";
         this.ui.dialogueBox.style.display = "none";
     }
 
@@ -194,15 +184,7 @@ export class GameFlow {
         this.currentState = this.stateAfterDialogue;
         this.ui.dialogueBox.style.display = "none";
 
-        if (this.isGameplay) {
-            this.updateCounter(0);
-            this.ui.counter.style.display = "block";
-            this.ui.timerDisplay.style.display = "block";
-
-            return true;
-        }
-
-        return false;
+        return this.isGameplay;
     }
 
     lose(): void {
@@ -211,9 +193,6 @@ export class GameFlow {
     }
 
     showWin(): void {
-        this.ui.counter.style.display = "none";
-        this.ui.timerDisplay.style.display = "none";
-
         this.ui.dialogueBox.style.display = "block";
         this.ui.dialogueText.textContent =
             "CONGRATULATIONS! You saved the grandma!";
@@ -221,15 +200,8 @@ export class GameFlow {
         this.ui.dialogueBox.querySelector("small")?.setAttribute("hidden", "");
     }
 
-    showLose(): void {
-        this.ui.counter.style.display = "none";
-        this.ui.timerDisplay.style.display = "none";
-
-        this.ui.dialogueBox.style.display = "block";
-        this.ui.dialogueText.textContent =
-            "Time's up! Grandma won't be happy.";
-
-        this.ui.dialogueBox.querySelector("small")?.setAttribute("hidden", "");
+    returnAfterDefeat(): void {
+        this.currentState = GameState.MAIN_MENU;
     }
 
     private beginDialogue(
@@ -246,8 +218,5 @@ export class GameFlow {
         this.ui.dialogueText.textContent = this.dialogueLines[0];
 
         this.ui.dialogueBox.querySelector("small")?.removeAttribute("hidden");
-
-        this.ui.counter.style.display = "none";
-        this.ui.timerDisplay.style.display = "none";
     }
 }

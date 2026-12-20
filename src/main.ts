@@ -24,6 +24,8 @@ import { CollisionSystem } from "./game/logic/CollisionSystem.ts";
 import { RavenSystem } from "./game/logic/RavenSystem.ts";
 import { MenuRenderer } from "./game/ui/MenuRenderer.ts";
 import { MenuSystem } from "./game/ui/MenuSystem.ts";
+import { HUDRenderer } from "./game/ui/HUDRenderer.ts";
+import { soundSystem } from "./game/audio/SoundSystem.ts";
 
 // LOAD SCENE
 const { scene, mushroomContent, ravenTransform, treePositions, perches } = await loadScene();
@@ -77,24 +79,11 @@ let remainingTime = 0;
 // UI elements
 const dialogueBox = document.getElementById("dialogue-box")!;
 const dialogueText = document.getElementById("dialogue-text")!;
-const Counter = document.getElementById("counter")!;
-const timerDisplay = document.getElementById("timer")!;
-
-function updateTimerDisplay() {
-    const totalSeconds = Math.ceil(remainingTime);
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-
-    timerDisplay.textContent =
-        `Time: ${minutes}:${String(seconds).padStart(2, "0")}`;
-}
 
 // Game state and dialogue are now managed by GameFlow.
 const gameFlow = new GameFlow({
     dialogueBox,
     dialogueText,
-    counter: Counter,
-    timerDisplay
 });
 
 // PLAYER MOVEMENT
@@ -142,7 +131,6 @@ function startLevel() {
     collected = 0;
 
     remainingTime = gameFlow.level.time;
-    updateTimerDisplay();
 }
 
 function updateCamera(dt: number) {
@@ -185,6 +173,7 @@ if (!canvas) {
 }
 const renderState = new RenderState(gpuDevice, canvas);
 const menuRenderer = new MenuRenderer();
+const hudRenderer = new HUDRenderer();
 
 
 // ------ Create and write all buffers ------ //
@@ -210,6 +199,24 @@ window.addEventListener("click", startMenuMusic);
 window.addEventListener("keydown", startMenuMusic);
 
 const menuSystem = new MenuSystem(menuRenderer, (index) => {
+    soundSystem.playClick();
+    if (gameFlow.state === GameState.LOSE) {
+        gameFlow.returnAfterDefeat();
+
+        if (index === 0) {
+            resetGameplay();
+            gameFlow.startGame(true);
+            menuRenderer.hide();
+            startLevel();
+            lastTime = performance.now();
+        } else {
+            collectibleSystem.clear();
+            menuRenderer.showMainMenu(false);
+        }
+
+        playMusic();
+        return;
+    }
    if (gameFlow.state === GameState.EXIT_CONFIRMATION) {
         switch (index) {
             case 0:
@@ -261,6 +268,7 @@ window.addEventListener("keydown", (event) => {
             gameFlow.pauseGame();
             playerMovement.stop();
             soundtrack.pause();
+            hudRenderer.hide();
             menuRenderer.showExitConfirmation();
         } else if (gameFlow.state === GameState.EXIT_CONFIRMATION) {
             resumeGame();
@@ -286,8 +294,8 @@ window.addEventListener("keydown", (event) => {
         return;
     }
 
-    // Allow keyboard navigation in both menus
-    if (gameFlow.state === GameState.MAIN_MENU || gameFlow.state === GameState.EXIT_CONFIRMATION) {
+    // Allow keyboard navigation in menus
+    if (gameFlow.state === GameState.MAIN_MENU || gameFlow.state === GameState.EXIT_CONFIRMATION || gameFlow.state === GameState.LOSE) {
         menuSystem.handleKeyDown(event);
         return;
     }
@@ -345,8 +353,8 @@ function update(timestamp: number) {
     const dt = (timestamp - lastTime) / 1000;
     lastTime = timestamp;
 
-    // Freeze the game while the exit confirmation is open.
-    if (gameFlow.state === GameState.EXIT_CONFIRMATION) {
+    // Freeze the game when game is paused on you lose
+    if (gameFlow.state === GameState.EXIT_CONFIRMATION || gameFlow.state === GameState.LOSE) {
         render(renderState, scene);
         requestAnimationFrame(update);
 
@@ -357,11 +365,12 @@ function update(timestamp: number) {
 
     if (insideLevel) {
         remainingTime = Math.max(0, remainingTime - dt);
-        updateTimerDisplay();
 
         if (remainingTime === 0) {
             gameFlow.lose();
             playerMovement.stop();
+            soundtrack.pause();
+            menuRenderer.showDefeat();
         }
     }
 
@@ -369,11 +378,6 @@ function update(timestamp: number) {
     if (gameFlow.state === GameState.WIN) {
         soundtrack.pause();
         gameFlow.showWin();
-    }
-
-    else if (gameFlow.state === GameState.LOSE) {
-        soundtrack.pause();
-        gameFlow.showLose();
     }
 
     else if (gameFlow.isGameplay) {
@@ -384,17 +388,30 @@ function update(timestamp: number) {
         collectibleSystem.updateDrops(dt);
         if (ravenSystem.update(dt, mushroomTransform.location, collected > 0, cameraTransform, camera.perspectiveProjection)) {
             collectibleSystem.scatter(mushroomTransform.location, collisionSystem);
+            soundSystem.playScatter();
             collected = 0;
         }
 
         // Check whether the player collected a mushroom.
         if (collectibleSystem.tryPickup(mushroomTransform)) {
             collected++;
+            soundSystem.playPickup();
         }
 
-        if (gameFlow.updateCounter(collected)) {
+        if (gameFlow.checkLevelComplete(collected)) {
             playerMovement.stop();
         }
+    }
+
+    if (gameFlow.isGameplay) {
+        hudRenderer.draw(
+            gameFlow.level.number,
+            collected,
+            gameFlow.level.mushrooms,
+            remainingTime
+        );
+    } else {
+        hudRenderer.hide();
     }
 
     animateScene(scene, dt);

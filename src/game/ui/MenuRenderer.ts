@@ -12,11 +12,23 @@ export class MenuRenderer {
         "Resume",
         "Exit"
     ];
+    private readonly defeatOptions = [
+        "Try Again",
+        "Main Menu"
+    ];
 
-    private confirmingExit = false;
+    private menu: "main" | "exit" | "defeat" = "main";
 
     get options(): readonly string[] {
-        return this.confirmingExit ? this.exitOptions : this.mainOptions;
+        if (this.menu === "exit") {
+            return this.exitOptions;
+        }
+
+        if (this.menu === "defeat") {
+            return this.defeatOptions;
+        }
+
+        return this.mainOptions;
     }
 
     private selectedIndex = 1;
@@ -61,8 +73,8 @@ export class MenuRenderer {
 
         this.ctx.clearRect(0, 0, width, height);
 
-        if (this.confirmingExit) {
-            this.drawExitConfirmation();
+        if (this.menu !== "main") {
+            this.drawOverlay();
             return;
         }
 
@@ -106,35 +118,84 @@ export class MenuRenderer {
 
         this.ctx.shadowBlur = 0;
         this.drawOptions();
+
+        // Game instructions
+        const instructionSize = Math.min(width * 0.018, height * 0.03);
+
+        this.ctx.font = `${instructionSize}px Georgia`;
+        this.ctx.fillStyle = "#f2e6ce";
+        this.ctx.textAlign = "center";
+        this.ctx.shadowColor = "black";
+        this.ctx.shadowBlur = 8;
+
+        this.ctx.fillText(
+            "Gather the mushrooms before time runs out.",
+             width / 2, height * 0.72
+        );
+
+        this.ctx.fillText(
+            "Beware of the raven — it can scatter your mushrooms.",
+            width / 2, height * 0.76
+        );
+
+        // Controls
+        this.ctx.fillStyle = "#f4d58d";
+
+        this.ctx.fillText(
+            "WASD – Move     SHIFT – Sprint",
+            width / 2, height * 0.82
+        );
+
+        this.ctx.fillText(
+            "SPACE – Jump     ESC – Pause",
+            width / 2, height * 0.86
+        );
+
+        this.ctx.shadowBlur = 0;
     }
 
-    private drawExitConfirmation(): void {
+    private drawOverlay(): void {
         const width = this.canvas.width;
         const height = this.canvas.height;
 
         this.ctx.fillStyle = "rgba(5, 12, 20, 0.78)";
         this.ctx.fillRect(0, 0, width, height);
+
         this.ctx.textAlign = "center";
         this.ctx.textBaseline = "middle";
-    
+
         const titleSize = Math.min(width * 0.045, height * 0.075);
 
         this.ctx.font = `italic ${titleSize}px Georgia`;
         this.ctx.fillStyle = "#f4d58d";
-        this.ctx.fillText(
-            "Return to Main Menu?",
-            width / 2,
-            height * 0.36
-        );
 
-        this.drawOptions();
-    }
+        if (this.menu === "defeat") {
+            this.ctx.fillText(
+                "Time Has Run Out",
+                width / 2, height * 0.30
+            );
+
+            this.ctx.font = `${titleSize * 0.5}px Georgia`;
+            this.ctx.fillStyle = "#f2e6ce";
+
+            this.ctx.fillText(
+                "The forest grows silent...",
+                width / 2, height * 0.39
+            );} else {
+                this.ctx.fillText(
+                    "Return to Main Menu?",
+                    width / 2, height * 0.36
+                );
+            }
+
+    this.drawOptions();
+}
 
     private drawOptions(): void {
         const width = this.canvas.width;
         const height = this.canvas.height;
 
-        const startY = height * (this.confirmingExit ? 0.50 : 0.45);
+        const startY = height * (this.menu === "main" ? 0.45 : 0.50);
         const spacing = height * 0.085;
 
         const fontSize = Math.min(width * 0.025, height * 0.045);
@@ -177,7 +238,7 @@ export class MenuRenderer {
     }
 
     isDisabled(index: number): boolean {
-       if (this.confirmingExit) {
+        if (this.menu !== "main") {
             return false;
         }
 
@@ -197,7 +258,7 @@ export class MenuRenderer {
         const width = this.canvas.width;
         const height = this.canvas.height;
 
-        const startY = height * (this.confirmingExit ? 0.50 : 0.45);
+        const startY = height * (this.menu === "main" ? 0.45 : 0.50);
         const spacing = height * 0.085;
         const fontSize = Math.min(width * 0.025, height * 0.045);
 
@@ -220,7 +281,7 @@ export class MenuRenderer {
     }
 
     showMainMenu(hasSavedProgress: boolean): void {
-        this.confirmingExit = false;
+        this.menu = "main";
         this.canContinue = hasSavedProgress;
         this.selectedIndex = hasSavedProgress ? 0 : 1;
         this.canvas.style.cursor = "default";
@@ -230,7 +291,16 @@ export class MenuRenderer {
     }
 
     showExitConfirmation(): void {
-        this.confirmingExit = true;
+        this.menu = "exit";
+        this.selectedIndex = 0;
+        this.canvas.style.cursor = "default";
+        this.canvas.style.display = "block";
+
+        this.draw();
+    }
+
+    showDefeat(): void {
+        this.menu = "defeat";
         this.selectedIndex = 0;
         this.canvas.style.cursor = "default";
         this.canvas.style.display = "block";

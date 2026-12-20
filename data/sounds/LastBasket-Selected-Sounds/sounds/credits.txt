@@ -1,0 +1,5 @@
+Common Raven (Corvus corax), Lawrence Shove, British Library, W1CDR0001449 BD6.
+https://commons.wikimedia.org/wiki/File:Common_Raven_(Corvus_corax)_(W1CDR0001449_BD6).ogg
+Original and edited clips licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Edits: excerpts, low frequency reduction, level normalization, fades, WAV conversion.
+Additional edits to raven.wav: excerpt from 26.66 to 27.26 seconds slowed to 84% speed. The credit above applies to raven.wav only.
