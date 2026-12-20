@@ -41,11 +41,12 @@ await collectibleSystem.initialize();
 // find the mushroom player
 const mushroom = scene.getEntityByName("MushroomRig")!;
 const mushroomTransform = mushroom.getComponent(Transform)!;
+mushroomTransform.scale = vec3.fromValues(0.6, 0.6, 0.6);
 
 // Get the camera
 const cameraEntity = scene.getEntitiesByComponent(Camera)[0];
 const cameraTransform = cameraEntity.getComponent(Transform)!;
-const cameraOffset = vec3.fromValues(0, 9, 26)
+const cameraOffset = vec3.fromValues(0, 5, 15)
 
 
 // ------ Game State & Objective Logic ------ //
