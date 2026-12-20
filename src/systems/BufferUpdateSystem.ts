@@ -56,7 +56,20 @@ export function _writeMeshBuffers(state: RenderState, entity: Entity) {
             }
         
             if (primitive.indexBuffer) {
-                state.device.queue.writeBuffer(primitive.indexBuffer, 0, primitive.indices);
+                //state.device.queue.writeBuffer(primitive.indexBuffer, 0, primitive.indices);
+                let indexData = primitive.indices;
+
+                if (indexData instanceof Uint16Array && indexData.length % 2 !== 0) {
+                    const paddedIndices = new Uint16Array(indexData.length + 1);
+                    paddedIndices.set(indexData);
+                    indexData = paddedIndices;
+                }
+
+                state.device.queue.writeBuffer(
+                    primitive.indexBuffer,
+                    0,
+                    indexData
+                );
             } else {
                 console.warn("Index buffer not initialized!");
             }

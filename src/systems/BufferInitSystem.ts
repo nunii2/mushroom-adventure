@@ -55,6 +55,9 @@ function _createMeshBuffer(state: RenderState, entity: Entity) {
 
     for (const primitives of mesh.primitives.values()) {
         for (const primitive of primitives) {
+            // dodano
+            const indexBufferSize = Math.ceil(primitive.indices.byteLength / 4) * 4;
+
             primitive.vertexBuffer = state.device.createBuffer({
                 size: primitive.vertices.byteLength,
                 usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.VERTEX
@@ -62,7 +65,8 @@ function _createMeshBuffer(state: RenderState, entity: Entity) {
             // This could cause an error
             // if primitive.indices.byteLength is not a multiple of 4
             primitive.indexBuffer = state.device.createBuffer({
-                size: primitive.indices.byteLength,
+                //size: primitive.indices.byteLength,
+                size: indexBufferSize,
                 usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.INDEX
             });
         
