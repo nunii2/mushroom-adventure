@@ -1469,10 +1469,10 @@
 			"name":"Material.001",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
-					0.014048047363758087,
-					0.04961583390831947,
-					0.02640533074736595,
-					1
+					0.025,
+					0.20,
+					0.06,
+					1.0
 				],
 				"metallicFactor":0,
 				"roughnessFactor":0.5

@@ -92,7 +92,11 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
 
     // consult the labs if confused
     let texel = textureSample(baseTexture, textureSampler, input.uv);
+
     let materialColor = texel * color;
+    if (materialColor.a < 0.5) { //transparent, za travo
+        discard;
+    }
     let lightColor = vec3(1.0, 1.0, 1.0);
     let lightPosition = vec3(-1.0, 6.0, 1.0); // change light position here
 
@@ -108,7 +112,7 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
     let lightIntensity = 5 * lightColor * attenuation;
     let diffuse = max(dot(L, N), 0.0) * lightIntensity;
     
-    let ambient = 0.7; //ambient
+    let ambient = 0.45; //ambient
     let ambientColor = vec3(1.0, 1.0, 1.0);
     let ambientFactor = ambient * ambientColor;
 

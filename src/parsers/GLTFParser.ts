@@ -526,12 +526,15 @@ export class GLTFParser {
             return this.materials.get(materialSpec)!;
         }
         
-        const material = new BasicMaterial(bitmap, vec4.fromValues(1, 1, 1, 1));
+        const material = new BasicMaterial(
+            await createTempTexture(vec4.fromValues(1, 1, 1, 1)),
+            vec4.fromValues(1, 1, 1, 1)
+        );
         const pbrSpec = materialSpec.pbrMetallicRoughness;
         if (pbrSpec) {
             if (pbrSpec.baseColorFactor ) {
                 material.baseColor = vec4.fromValues(...pbrSpec.baseColorFactor);
-                material.baseTexture = await createTempTexture(material.baseColor);
+                //material.baseTexture = await createTempTexture(material.baseColor);
             }
             if (pbrSpec.baseColorTexture) {
                 material.baseTexture = await this.parseTexture(pbrSpec.baseColorTexture.index);
