@@ -52,7 +52,7 @@
         }
 
         update(dt: number) {
-            const walkSpeed = 5.0;
+            const walkSpeed = 4.0;
             const gravity = 18.0;
             const sprintMultiplier = 2.5;
 

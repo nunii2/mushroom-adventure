@@ -91,19 +91,13 @@ export class GameFlow {
 
         const savedLevel = this.progressSystem.loadProgress() ?? 1;
 
-        switch (savedLevel) {
-            case 2:
-                this.currentState = GameState.LEVEL_2;
-                break;
+        const levelStates = [
+            GameState.LEVEL_1,
+            GameState.LEVEL_2,
+            GameState.LEVEL_3
+        ];
 
-            case 3:
-                this.currentState = GameState.LEVEL_3;
-                break;
-
-            default:
-                this.currentState = GameState.LEVEL_1;
-                break;
-        }
+        this.currentState = levelStates[savedLevel - 1];
 
         this.ui.dialogueBox.style.display = "none";
 

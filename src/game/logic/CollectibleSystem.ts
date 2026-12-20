@@ -41,7 +41,7 @@ export class CollectibleSystem {
 
             const transform = root.getComponent(Transform);
 
-            transform.scale = vec3.fromValues(0.45, 0.45, 0.45);
+            transform.scale = vec3.fromValues(0.30, 0.30, 0.30);
 
             const entities = collectibleScene.entities.filter(
                 (entity) => !entity.getComponent(Camera)

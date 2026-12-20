@@ -52,7 +52,14 @@ export class RavenPathfinding {
         const distance = (p: Point) => Math.hypot(goal.x - p.x, goal.z - p.z);
         const waypoint = (p: Point) => vec3.fromValues(p.x, from[1], p.z);
         const finish = (p: Point): Point => {
-            const fraction = Math.max(0, 1 - reach / (distance(p) || 1));
+            const totalDistance = distance(p);
+
+            if (totalDistance <= reach) {
+                return p;
+            }
+
+            const fraction = 1 - reach / totalDistance;
+
             return {
                 x: p.x + (goal.x - p.x) * fraction,
                 z: p.z + (goal.z - p.z) * fraction

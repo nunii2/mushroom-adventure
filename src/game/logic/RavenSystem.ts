@@ -37,7 +37,7 @@ export class RavenSystem {
         this.navigation = new RavenPathfinding(collisions.obstacles, collisions.bounds);
         this.origin = vec3.clone(perches[0]);
         bird.location = vec3.clone(this.origin);
-        bird.scale = vec3.fromValues(1, 1, 1);
+        bird.scale = vec3.fromValues(0.85, 0.85, 0.85);
     }
 
     private enter(state: RavenState): void {
@@ -46,15 +46,12 @@ export class RavenSystem {
         this.origin = vec3.clone(this.bird.location);
         this.replan = 0;
         if (state === RavenState.ESCAPE) {
-            // A nonzero offset always sends the bird to another tree.
             const offset = 1 + Math.floor(Math.random() * (this.perches.length - 1));
             this.branch = (this.branch + offset) % this.perches.length;
         }
     }
 
     private visible(camera: Transform, projection: mat4): boolean {
-        // The player camera is unparented. Its local matrix already includes
-        // this frame's follow movement before the world matrices are computed.
         const view = mat4.invert(mat4.create(), camera.localMatrix);
         if (!view) return false;
         const [x, y, z] = this.bird.location;
@@ -66,16 +63,23 @@ export class RavenSystem {
             clip[2] >= 0 && clip[2] <= w;
     }
 
-    // The current model faces +Z and has no skeletal animation clips.
     private face(target: vec3, pitch = 0, bank = 0): void {
-        const p = this.bird.location;
-        const yaw = Math.atan2(target[0] - p[0], target[2] - p[2]);
-        const rotation = quat.rotateY(quat.create(), quat.create(), yaw);
+        const position = this.bird.location;
+
+        const dx = target[0] - position[0];
+        const dz = target[2] - position[2];
+
+        const yaw = Math.atan2(dx, dz);
+
+        const rotation = quat.create();
+
+        quat.rotateY(rotation, rotation, yaw);
         quat.rotateX(rotation, rotation, pitch);
-        this.bird.rotation = quat.rotateZ(rotation, rotation, bank);
+        quat.rotateZ(rotation, rotation, bank);
+
+        this.bird.rotation = rotation;
     }
 
-    // Return true exactly once on impact so the caller can empty the basket.
     update(dt: number, player: vec3, hasMushrooms: boolean, camera: Transform, projection: mat4): boolean {
         const p = this.bird.location;
         const distance = Math.hypot(player[0] - p[0], player[2] - p[2]);
@@ -103,8 +107,7 @@ export class RavenSystem {
                     break;
                 }
                 this.replan -= dt;
-                // Aim inside attack range so a walking target cannot keep
-                // moving the last waypoint away just before the raven arrives.
+
                 const inRange = distance <= this.attackRange;
                 if (inRange || this.replan <= 0 || !this.route.length) {
                     const path = this.navigation.findPath(p, player, inRange ? this.attackRange : 1);
@@ -132,7 +135,6 @@ export class RavenSystem {
             }
 
             case RavenState.WINDUP: {
-                // Track the player until the instant the dive begins.
                 const t = Math.min(1, time / this.windupDuration);
                 this.face(player, -0.35);
                 this.bird.location = vec3.fromValues(p[0], this.origin[1] + 0.45 * Math.sin(Math.PI * t), p[2]);
@@ -141,14 +143,13 @@ export class RavenSystem {
                     break;
                 }
 
-                // Interpolate the lock point if this frame spans both phases.
                 const overshoot = time - this.windupDuration;
                 vec3.lerp(this.strike, this.strike, player, 1 - overshoot / dt);
                 this.strike[1] = 0;
                 this.enter(RavenState.DIVE);
                 this.elapsed = overshoot;
-                // Apply the rest of this frame to the dive.
             }
+
             case RavenState.DIVE: {
                 const t = Math.min(1, this.elapsed / this.diveDuration);
                 this.face(this.strike, -0.35 + t * 1.1);
@@ -161,20 +162,42 @@ export class RavenSystem {
             }
 
             case RavenState.ESCAPE: {
-                // Climb above the canopy, cross to a new tree, then descend.
                 const destination = this.perches[this.branch];
-                const t = Math.min(1, time / 5);
-                const across = Math.min(1, Math.max(0, (t - 0.25) * 2));
-                const position = vec3.lerp(vec3.create(), this.origin, destination, across);
-                if (t < 0.25) position[1] = this.origin[1] + (26 - this.origin[1]) * t * 4;
-                else if (t <= 0.75) position[1] = 26;
-                else position[1] = destination[1] + (26 - destination[1]) * (1 - t) * 4;
-                this.face(destination, t < 0.25 ? -0.7 : 0.35);
+                const position = vec3.clone(this.origin);
+                const flightHeight = 26;
+
+                if (time < 1.25) {
+                    const t = time / 1.25;
+
+                    position[1] = this.origin[1] +
+                        (flightHeight - this.origin[1]) * t;
+
+                    this.face(destination, -0.7);
+                } else if (time < 3.75) {
+                    const t = (time - 1.25) / 2.5;
+
+                    vec3.lerp(position, this.origin, destination, t);
+                    position[1] = flightHeight;
+
+                    this.face(destination, 0.35);
+                } else {
+                    const t = Math.min(1, (time - 3.75) / 1.25);
+
+                    vec3.copy(position, destination);
+
+                    position[1] = flightHeight +
+                        (destination[1] - flightHeight) * t;
+
+                    this.face(destination, 0.35);
+                }
+
                 this.bird.location = position;
-                if (t === 1) {
+
+                if (time >= 5) {
                     this.bird.rotation = quat.create();
                     this.enter(RavenState.COOLDOWN);
                 }
+
                 break;
             }
 

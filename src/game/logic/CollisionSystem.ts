@@ -11,12 +11,13 @@ export class CollisionSystem {
     private playerRadius = 0.45;
 
     // ground boundaries
-    readonly bounds = { minX: -49, maxX: 49, minZ: -49, maxZ: 49 };
+    readonly bounds = { minX: -30, maxX: 30, minZ: -30, maxZ: 30 };
 
     readonly obstacles: CircleCollider[];
 
     constructor(treePositions: vec3[]) {
-        this.obstacles = treePositions.map(([x, , z]) => ({ x, z, radius: 2 }));
+        this.obstacles = treePositions.map(([x, , z]) => ({ x, z, radius: 0.5 }));
+        this.obstacles.push({ x: 0, z: 0, radius: 2.6 });
     }
 
     canOccupy(x: number, z: number): boolean {
