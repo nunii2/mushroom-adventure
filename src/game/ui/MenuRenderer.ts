@@ -1,0 +1,240 @@
+export class MenuRenderer {
+    readonly canvas: HTMLCanvasElement;
+    private readonly ctx: CanvasRenderingContext2D;
+    private readonly background = new Image();
+
+    private readonly mainOptions = [
+        "Continue",
+        "New Game"
+    ];
+
+    private readonly exitOptions = [
+        "Resume",
+        "Exit"
+    ];
+
+    private confirmingExit = false;
+
+    get options(): readonly string[] {
+        return this.confirmingExit ? this.exitOptions : this.mainOptions;
+    }
+
+    private selectedIndex = 1;
+
+    private canContinue = false;
+
+    constructor() {
+        this.canvas = document.createElement("canvas");
+
+        this.ctx = this.canvas.getContext("2d")!;
+
+        this.canvas.style.position = "fixed";
+        this.canvas.style.top = "0";
+        this.canvas.style.left = "0";
+        this.canvas.style.zIndex = "20";
+
+        document.body.appendChild(this.canvas);
+
+        this.resize();
+
+        window.addEventListener("resize", () => {
+            this.resize();
+        });
+
+        this.background.onload = () => {
+            this.draw();
+        };
+
+        this.background.src = "data/menu-background.png";
+    }
+
+    private resize(): void {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+
+        this.draw();
+    }
+
+    draw(): void {
+        const width = this.canvas.width;
+        const height = this.canvas.height;
+
+        this.ctx.clearRect(0, 0, width, height);
+
+        if (this.confirmingExit) {
+            this.drawExitConfirmation();
+            return;
+        }
+
+        this.ctx.fillStyle = "#0b1924";
+        this.ctx.fillRect(0, 0, width, height);
+
+        if (this.background.naturalWidth > 0) {
+            const scale = Math.max(
+                width / this.background.naturalWidth,
+                height / this.background.naturalHeight
+            );
+
+            const imageWidth = this.background.naturalWidth * scale;
+            const imageHeight = this.background.naturalHeight * scale;
+
+            this.ctx.drawImage(
+                this.background,
+                (width - imageWidth) / 2,
+                (height - imageHeight) / 2,
+                imageWidth,
+                imageHeight
+            );
+        }
+
+        this.ctx.textAlign = "center";
+        this.ctx.textBaseline = "middle";
+        this.ctx.fillStyle = "#f4d58d";
+
+        const fontSize = Math.min(width * 0.065, height * 0.12);
+
+        this.ctx.font = `italic ${fontSize}px Georgia`;
+
+        this.ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
+        this.ctx.shadowBlur = 12;
+
+        this.ctx.fillText(
+            "The Last Basket",
+            width / 2,
+            height * 0.25
+        );
+
+        this.ctx.shadowBlur = 0;
+        this.drawOptions();
+    }
+
+    private drawExitConfirmation(): void {
+        const width = this.canvas.width;
+        const height = this.canvas.height;
+
+        this.ctx.fillStyle = "rgba(5, 12, 20, 0.78)";
+        this.ctx.fillRect(0, 0, width, height);
+        this.ctx.textAlign = "center";
+        this.ctx.textBaseline = "middle";
+    
+        const titleSize = Math.min(width * 0.045, height * 0.075);
+
+        this.ctx.font = `italic ${titleSize}px Georgia`;
+        this.ctx.fillStyle = "#f4d58d";
+        this.ctx.fillText(
+            "Return to Main Menu?",
+            width / 2,
+            height * 0.36
+        );
+
+        this.drawOptions();
+    }
+
+    private drawOptions(): void {
+        const width = this.canvas.width;
+        const height = this.canvas.height;
+
+        const startY = height * (this.confirmingExit ? 0.50 : 0.45);
+        const spacing = height * 0.085;
+
+        const fontSize = Math.min(width * 0.025, height * 0.045);
+
+        this.ctx.textAlign = "center";
+        this.ctx.textBaseline = "middle";
+
+        for (let i = 0; i < this.options.length; i++) {
+            const y = startY + i * spacing;
+            const selected = i === this.selectedIndex;
+
+            const disabled = this.isDisabled(i);
+
+            if (disabled) {
+                this.ctx.fillStyle = "#777777";
+            } else if (selected) {
+                this.ctx.fillStyle = "#ffd780";
+            } else {
+                this.ctx.fillStyle = "#f2e6ce";
+            }
+
+            const size = selected && !disabled ? fontSize * 1.15 : fontSize;
+
+            this.ctx.font = `${size}px Georgia`;
+
+            if (selected && !disabled) {
+                this.ctx.shadowColor = "#e8ac45";
+                this.ctx.shadowBlur = 12;
+            }
+
+            const text = selected && !disabled ? `◆  ${this.options[i]}  ◆` : this.options[i];
+
+            this.ctx.fillText(text, width / 2, y);
+            this.ctx.shadowBlur = 0;
+        }
+    }
+
+    get selected(): number {
+        return this.selectedIndex;
+    }
+
+    isDisabled(index: number): boolean {
+       if (this.confirmingExit) {
+            return false;
+        }
+
+        return index === 0 && !this.canContinue;
+    }
+
+    setSelected(index: number): void {
+        if (index < 0 || index >= this.options.length || this.isDisabled(index) || index === this.selectedIndex) {
+            return;
+        }
+
+        this.selectedIndex = index;
+        this.draw();
+    }
+
+    getOptionAt(x: number, y: number): number {
+        const width = this.canvas.width;
+        const height = this.canvas.height;
+
+        const startY = height * (this.confirmingExit ? 0.50 : 0.45);
+        const spacing = height * 0.085;
+        const fontSize = Math.min(width * 0.025, height * 0.045);
+
+        for (let i = 0; i < this.options.length; i++) {
+            const optionY = startY + i * spacing;
+
+            const halfWidth = fontSize * 4;
+            const halfHeight = spacing * 0.4;
+
+            if (x >= width / 2 - halfWidth && x <= width / 2 + halfWidth && y >= optionY - halfHeight && y <= optionY + halfHeight) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    hide(): void {
+        this.canvas.style.display = "none";
+    }
+
+    showMainMenu(hasSavedProgress: boolean): void {
+        this.confirmingExit = false;
+        this.canContinue = hasSavedProgress;
+        this.selectedIndex = hasSavedProgress ? 0 : 1;
+        this.canvas.style.cursor = "default";
+        this.canvas.style.display = "block";
+
+        this.draw();
+    }
+
+    showExitConfirmation(): void {
+        this.confirmingExit = true;
+        this.selectedIndex = 0;
+        this.canvas.style.cursor = "default";
+        this.canvas.style.display = "block";
+
+        this.draw();
+    }
+}

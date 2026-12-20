@@ -1,0 +1,17 @@
+[
+    {
+        "number": 1,
+        "mushrooms": 3,
+        "time": 120
+    },
+    {
+        "number": 2,
+        "mushrooms": 5,
+        "time": 120
+    },
+    {
+        "number": 3,
+        "mushrooms": 8,
+        "time": 120
+    }
+]

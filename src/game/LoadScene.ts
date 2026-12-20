@@ -29,10 +29,8 @@ export async function loadScene() {
     groundTransform.scale = vec3.fromValues(50, 50, 50);
 
     //raven trans
-    const raven = ravenScene.getEntityByName("Cube.001");
-    const ravenTransform = raven.getComponent(Transform);
-    ravenTransform.location = vec3.fromValues(8, 0, 8);
-    ravenTransform.scale = vec3.fromValues(2, 2, 2);
+    const raven = ravenScene.getEntityByName("Cube.001")!;
+    const ravenTransform = raven.getComponent(Transform)!;
 
     // spruce translations
     const treePositions = [
@@ -76,5 +74,9 @@ export async function loadScene() {
         scene.addEntity(entity);
     }
 
-    return {scene, mushroomContent};
+    // Outer branch tip of the scaled Spruce model, relative to its ground position.
+    const perches = treePositions.map(position =>
+        vec3.add(vec3.create(), position, vec3.fromValues(0.53, 5.63, 3.06))
+    );
+    return { scene, mushroomContent, ravenTransform, treePositions, perches };
 }

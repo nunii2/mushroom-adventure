@@ -11,7 +11,7 @@ import { computeSkins } from "./systems/SkinningSystem.ts";
 import { KeyframeAnimations } from "./components/KeyframeAnimation.ts";
 
 import { Transform, TransformType } from "./components/Transform.ts";
-import { vec3, } from "gl-matrix";
+import { vec3, quat } from "gl-matrix";
 import { Mesh } from "./components/Mesh.ts";
 import type { Entity } from "./Entity.ts";
 
@@ -19,11 +19,14 @@ import type { Entity } from "./Entity.ts";
 import { loadScene } from "./game/LoadScene.ts";
 import { PlayerMovement } from "./game/logic/PlayerMovement.ts";
 import { CollectibleSystem } from "./game/logic/CollectibleSystem.ts";
-import { GameFlow, GameState } from "./game/GameFlow.ts";
+import { GameFlow, GameState, maxMushrooms } from "./game/GameFlow.ts";
 import { CollisionSystem } from "./game/logic/CollisionSystem.ts";
+import { RavenSystem } from "./game/logic/RavenSystem.ts";
+import { MenuRenderer } from "./game/ui/MenuRenderer.ts";
+import { MenuSystem } from "./game/ui/MenuSystem.ts";
 
 // LOAD SCENE
-const { scene, mushroomContent } = await loadScene();
+const { scene, mushroomContent, ravenTransform, treePositions, perches } = await loadScene();
 
 // background music
 
@@ -33,14 +36,31 @@ soundtrack.loop = true;
 soundtrack.volume = 0.6; 
 soundtrack.preload = "auto";
 
+function playMusic(): void {
+    if (soundtrack.paused) {
+        soundtrack.play().catch((error) => {
+            if (error.name !== "NotAllowedError") {
+                console.error("Music playback failed:", error);
+            }
+        });
+    }
+}
+
 // for picking up mushrooms
 const collectibleSystem = new CollectibleSystem(scene, mushroomContent);
 
-await collectibleSystem.initialize();
+await collectibleSystem.initialize(maxMushrooms);
 
 // find the mushroom player
 const mushroom = scene.getEntityByName("MushroomRig")!;
 const mushroomTransform = mushroom.getComponent(Transform)!;
+
+// store the players initial poision and rotation
+const startingPosition = vec3.clone(mushroomTransform.location);
+const startingRotation = quat.clone(mushroomTransform.rotation);
+
+// store the ravens initial rotation
+const ravenStartingRotation = quat.clone(ravenTransform.rotation);
 
 // Get the camera
 const cameraEntity = scene.getEntitiesByComponent(Camera)[0];
@@ -51,8 +71,7 @@ const cameraOffset = vec3.fromValues(0, 9, 26)
 // ------ Game State & Objective Logic ------ //
 
 let collected = 0;
-const timeLimit = 120;
-let remainingTime = timeLimit;
+let remainingTime = 0;
 
 // UI elements
 const dialogueBox = document.getElementById("dialogue-box")!;
@@ -79,70 +98,51 @@ const gameFlow = new GameFlow({
 
 // PLAYER MOVEMENT
 const keysPressed = new Set<string>();
-const collisionSystem = new CollisionSystem();
-const playerMovement = new PlayerMovement(scene, mushroom, keysPressed, collisionSystem);
+const collisionSystem = new CollisionSystem(treePositions);
 
-window.addEventListener("keydown", (event) => {
-    const key = event.key.toLowerCase();
+let ravenSystem = new RavenSystem(ravenTransform, perches, collisionSystem);
+const camera = cameraEntity.getComponent(Camera)!;
+let playerMovement = new PlayerMovement(scene, mushroom, keysPressed, collisionSystem);
 
-    // Handle dialogue.
-    if (gameFlow.state === GameState.DIALOGUE) {
-        if (event.code === "Space") {
-            event.preventDefault();
+function resetGameplay(): void {
+    playerMovement.stop();
+    mushroomTransform.location = vec3.clone(startingPosition);
+    mushroomTransform.rotation = quat.clone(startingRotation);
+    ravenTransform.rotation = quat.clone(ravenStartingRotation);
 
-            if (!event.repeat) {
-                const enteredNextLevel = gameFlow.advanceDialogue();
+    playerMovement = new PlayerMovement(
+        scene,
+        mushroom,
+        keysPressed,
+        collisionSystem
+    );
 
-                // Reset the objective and timer when entering a new level.
-                if (enteredNextLevel) {
-                    collected = 0;
-                    remainingTime = timeLimit;
-                    updateTimerDisplay();
-                }
-            }
-        }
+    ravenSystem = new RavenSystem(
+        ravenTransform,
+        perches,
+        collisionSystem
+    );
+}
 
-        return;
-    }
+function resumeGame(): void {
+    gameFlow.resumeGame();
+    menuRenderer.hide();
+    playMusic();
+    lastTime = performance.now();
+}
 
-    // Start the game from the intro screen.
-    if (gameFlow.state === GameState.INTRO) {
-        if (event.code === "Space") {
-            event.preventDefault();
+function startLevel() {
+    collectibleSystem.startLevel(
+        gameFlow.level.mushrooms,
+        mushroomTransform.location,
+        collisionSystem
+    );
 
-            gameFlow.startGame();
+    collected = 0;
 
-            soundtrack.play();
-
-            collected = 0;
-            remainingTime = timeLimit;
-            updateTimerDisplay();
-        }
-
-        return;
-    }
-
-    // Do not allow movement after winning or losing.
-    if (
-        gameFlow.state === GameState.WIN ||
-        gameFlow.state === GameState.LOSE
-    ) {
-        return;
-    }
-
-    // Normal gameplay input.
-    keysPressed.add(key);
-
-    if (event.code === "Space") {
-        event.preventDefault();
-        playerMovement.jump();
-    }
-});
-
-window.addEventListener("keyup", (event) => {
-    keysPressed.delete(event.key.toLowerCase());
-});
-
+    remainingTime = gameFlow.level.time;
+    updateTimerDisplay();
+}
 
 function updateCamera(dt: number) {
     // cam position
@@ -183,6 +183,7 @@ if (!canvas) {
     throw Error("Could not find a canvas!");
 }
 const renderState = new RenderState(gpuDevice, canvas);
+const menuRenderer = new MenuRenderer();
 
 
 // ------ Create and write all buffers ------ //
@@ -194,8 +195,118 @@ createBuffers(renderState, scene);
 
 await prepareRendering(renderState, scene);
 
+collectibleSystem.clear();
+menuRenderer.showMainMenu(gameFlow.hasSavedProgress);
+playMusic();
+
+function startMenuMusic(): void {
+    if (gameFlow.state === GameState.MAIN_MENU) {
+        playMusic();
+    }
+}
+
+window.addEventListener("click", startMenuMusic);
+window.addEventListener("keydown", startMenuMusic);
+
+const menuSystem = new MenuSystem(menuRenderer, (index) => {
+   if (gameFlow.state === GameState.EXIT_CONFIRMATION) {
+        switch (index) {
+            case 0:
+                resumeGame();
+                break;
+
+            case 1:
+                gameFlow.exitToMenu();
+                collectibleSystem.clear();
+                playMusic();
+                menuRenderer.showMainMenu(gameFlow.hasSavedProgress);
+                break;
+        }
+
+        return;
+    }
+
+    if (gameFlow.state !== GameState.MAIN_MENU) {
+        return;
+    }
+
+    if (index === 0 && !gameFlow.hasSavedProgress) {
+        return;
+    }
+
+    const newGame = index === 1;
+
+    resetGameplay();
+    gameFlow.startGame(newGame);
+    menuRenderer.hide();
+    playMusic();
+    startLevel();
+    lastTime = performance.now();
+});
 
 // ------ Events ------ //
+
+window.addEventListener("keydown", (event) => {
+    const key = event.key.toLowerCase();
+
+    if (event.code === "Escape") {
+        event.preventDefault();
+
+        if (event.repeat) {
+            return;
+        }
+
+        if (gameFlow.isGameplay) {
+            gameFlow.pauseGame();
+            playerMovement.stop();
+            soundtrack.pause();
+            menuRenderer.showExitConfirmation();
+        } else if (gameFlow.state === GameState.EXIT_CONFIRMATION) {
+            resumeGame();
+        }
+
+        return;
+    }
+
+    if (gameFlow.state === GameState.DIALOGUE) {
+        if (event.code === "Space") {
+            event.preventDefault();
+
+            if (!event.repeat) {
+                const enteredNextLevel = gameFlow.advanceDialogue();
+
+                // Reset the objective and timer when entering a new level.
+                if (enteredNextLevel) {
+                    startLevel();
+                }
+            }
+        }
+
+        return;
+    }
+
+    // Allow keyboard navigation in both menus
+    if (gameFlow.state === GameState.MAIN_MENU || gameFlow.state === GameState.EXIT_CONFIRMATION) {
+        menuSystem.handleKeyDown(event);
+        return;
+    }
+
+    // Do not allow movement after winning or losing.
+    if (!gameFlow.isGameplay) {
+        return;
+    }
+
+    keysPressed.add(key);
+
+    if (event.code === "Space" && !event.repeat) {
+        event.preventDefault();
+        playerMovement.jump();
+    }
+});
+
+window.addEventListener("keyup", (event) => {
+    keysPressed.delete(event.key.toLowerCase());
+});
 
 function resize() {
     if (!canvas) {
@@ -233,6 +344,14 @@ function update(timestamp: number) {
     const dt = (timestamp - lastTime) / 1000;
     lastTime = timestamp;
 
+    // Freeze the game while the exit confirmation is open.
+    if (gameFlow.state === GameState.EXIT_CONFIRMATION) {
+        render(renderState, scene);
+        requestAnimationFrame(update);
+
+        return;
+    }
+
     const insideLevel = gameFlow.isGameplay;
 
     if (insideLevel) {
@@ -245,21 +364,8 @@ function update(timestamp: number) {
         }
     }
 
-    // Handle the current game state.
-    
-
-    if (gameFlow.state === GameState.INTRO) {
-        // Keep the player visible in the correct starting position.
-        const mushroom = scene.getEntityByName("Mushroom");
-
-        mushroomTransform.location = vec3.fromValues(
-            mushroomTransform.location[0],
-            0,
-            mushroomTransform.location[2]
-        );
-    }
-
-    else if (gameFlow.state === GameState.WIN) {
+    // Handle the current game state
+    if (gameFlow.state === GameState.WIN) {
         soundtrack.pause();
         gameFlow.showWin();
     }
@@ -273,43 +379,25 @@ function update(timestamp: number) {
         
         // Player movement.
         playerMovement.update(dt);
+        updateCamera(dt);
+        collectibleSystem.updateDrops(dt);
+        if (ravenSystem.update(dt, mushroomTransform.location, collected > 0, cameraTransform, camera.perspectiveProjection)) {
+            collectibleSystem.scatter(mushroomTransform.location, collisionSystem);
+            collected = 0;
+        }
 
         // Check whether the player collected a mushroom.
         if (collectibleSystem.tryPickup(mushroomTransform)) {
             collected++;
         }
 
-        // Update the counter and check level completion.
-        if (gameFlow.state === GameState.LEVEL_1) {
-            Counter.textContent = `Level 1 - Mushrooms: ${collected} / 3`;
-
-            if (collected >= 3) {
-                gameFlow.completeLevel(1);
-                playerMovement.stop();
-            }
-        }
-
-        else if (gameFlow.state === GameState.LEVEL_2) {
-            Counter.textContent = `Level 2 - Mushrooms: ${collected} / 5`;
-
-            if (collected >= 5) {
-                gameFlow.completeLevel(2);
-                playerMovement.stop();
-            }
-        }
-
-        else if (gameFlow.state === GameState.LEVEL_3) {
-            Counter.textContent = `Level 3 - Mushrooms: ${collected} / 8`;
-
-            if (collected >= 8) {
-                gameFlow.completeLevel(3);
-                playerMovement.stop();
-            }
+        if (gameFlow.updateCounter(collected)) {
+            playerMovement.stop();
         }
     }
 
     animateScene(scene, dt);
-    updateCamera(dt);
+    if (!gameFlow.isGameplay) updateCamera(dt);
     computeTransforms(scene);
     computeSkins(scene);
     updateBuffers(renderState, scene);

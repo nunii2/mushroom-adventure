@@ -11,27 +11,22 @@ export class CollisionSystem {
     private playerRadius = 0.45;
 
     // ground boundaries
-    private worldMinX = -49;
-    private worldMaxX = 49;
-    private worldMinZ = -49;
-    private worldMaxZ = 49;
+    readonly bounds = { minX: -49, maxX: 49, minZ: -49, maxZ: 49 };
 
-    // tree collison
-    private obstacles: CircleCollider[] = [
-        { x: 5, z: -17, radius: 2 },
-        { x: -15, z: -9, radius: 2 },
-        { x: 16, z: 10, radius: 2 },
-        {x: 8, z: 8, radius: 1}
-    ];
+    readonly obstacles: CircleCollider[];
 
-    private canOccupy(x: number, z: number): boolean {
+    constructor(treePositions: vec3[]) {
+        this.obstacles = treePositions.map(([x, , z]) => ({ x, z, radius: 2 }));
+    }
+
+    canOccupy(x: number, z: number): boolean {
 
         // check boundaries
         if (
-            x - this.playerRadius < this.worldMinX ||
-            x + this.playerRadius > this.worldMaxX ||
-            z - this.playerRadius < this.worldMinZ ||
-            z + this.playerRadius > this.worldMaxZ
+            x - this.playerRadius < this.bounds.minX ||
+            x + this.playerRadius > this.bounds.maxX ||
+            z - this.playerRadius < this.bounds.minZ ||
+            z + this.playerRadius > this.bounds.maxZ
         ) {
             return false;
         }
