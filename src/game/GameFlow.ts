@@ -68,7 +68,11 @@ export class GameFlow {
         return this.progressSystem.loadProgress() !== null;
     }
 
-    checkLevelComplete(collected: number): boolean {
+    deliverMushrooms(collected: number): boolean {
+        if (!this.isGameplay) {
+            return false;
+        }
+
         if (collected < this.level.mushrooms) {
             return false;
         }

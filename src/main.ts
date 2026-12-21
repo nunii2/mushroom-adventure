@@ -26,6 +26,7 @@ import { MenuRenderer } from "./game/ui/MenuRenderer.ts";
 import { MenuSystem } from "./game/ui/MenuSystem.ts";
 import { HUDRenderer } from "./game/ui/HUDRenderer.ts";
 import { soundSystem } from "./game/audio/SoundSystem.ts";
+import { TriggerSystem } from "./game/logic/TriggerSystem.ts";
 
 // LOAD SCENE
 const { scene, mushroomContent, ravenTransform, treePositions, perches } = await loadScene();
@@ -92,6 +93,21 @@ const gameFlow = new GameFlow({
     dialogueText,
 });
 
+// HOUSE DELIVERY TRIGGER
+const triggerSystem = new TriggerSystem();
+const housePosition = vec3.fromValues(0, 0, 0);
+
+triggerSystem.addSphereTrigger(
+    housePosition,
+    4.5,
+    () => collected >= gameFlow.level.mushrooms,
+    () => {
+        playerMovement.stop();
+        gameFlow.deliverMushrooms(collected);
+    }
+);
+
+
 // PLAYER MOVEMENT
 const keysPressed = new Set<string>();
 const collisionSystem = new CollisionSystem(treePositions);
@@ -139,6 +155,8 @@ function startLevel() {
     collected = 0;
 
     remainingTime = gameFlow.level.time;
+
+    triggerSystem.reset();
 }
 
 function updateCamera(dt: number) {
@@ -207,8 +225,6 @@ document.addEventListener("mousemove", (event) => {
 
     cameraVerticalRotation = Math.max(-65,Math.min(20, cameraVerticalRotation));
 });
-
-
 
 const renderState = new RenderState(gpuDevice, canvas);
 const menuRenderer = new MenuRenderer();
@@ -442,9 +458,7 @@ function update(timestamp: number) {
             soundSystem.playPickup();
         }
 
-        if (gameFlow.checkLevelComplete(collected)) {
-            playerMovement.stop();
-        }
+        triggerSystem.update(mushroomTransform.location);
     }
 
     if (gameFlow.isGameplay) {

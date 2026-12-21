@@ -28,10 +28,13 @@ export async function loadScene() {
         throw new Error("Could not load forest.json");
     }
 
+    // positiojn where the mushroom has to put the collected mushrooms after findin ghtem all
+
     const { treePositions, perches, playerSpawn }: {
         treePositions: vec3[];
         perches: vec3[];
         playerSpawn: vec3;
+        housePosition: vec3;
     } = await response.json();
 
     //raven trans
