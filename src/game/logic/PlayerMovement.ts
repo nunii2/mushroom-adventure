@@ -19,14 +19,16 @@
         private jumpForce = 7.0;
 
         private collisionSystem: CollisionSystem;
+        private getCameraYaw: () => number;
 
-        constructor(scene: Scene, mushroom: Entity, keysPressed: Set<string>, collisionSystem: CollisionSystem) {
+        constructor(scene: Scene, mushroom: Entity, keysPressed: Set<string>, collisionSystem: CollisionSystem, getCameraYaw: () => number) {
             this.scene = scene;
             this.mushroom = mushroom;
             this.keysPressed = keysPressed;
             this.mushroomTransform = mushroom.getComponent(Transform)!;
             this.groundLevel = this.mushroomTransform.location[1];
             this.collisionSystem = collisionSystem;
+            this.getCameraYaw = getCameraYaw;
         }
 
         jump() {
@@ -59,7 +61,6 @@
             let movementX = 0;
             let movementZ = 0;
 
-
             if (this.keysPressed.has("w")) {
                 movementZ -= 1;
             }
@@ -76,13 +77,25 @@
                 movementX += 1;
             }
 
+            const length = Math.sqrt(movementX * movementX + movementZ * movementZ);
 
-            let length = Math.sqrt( movementX * movementX + movementZ * movementZ);
-            
             if (length > 0) {
                 movementX /= length;
                 movementZ /= length;
             }
+
+            const yaw = this.getCameraYaw() * Math.PI / 180; // camera coords
+
+            const forwardX = -Math.sin(yaw);
+            const forwardZ = -Math.cos(yaw);
+
+            const rightX = Math.cos(yaw);
+            const rightZ = -Math.sin(yaw);
+
+            const worldX = rightX * movementX + forwardX * (-movementZ);
+
+            const worldZ = rightZ * movementX + forwardZ * (-movementZ);
+
 
             const moving = length > 0;
             const sprinting = moving && this.keysPressed.has("shift");
@@ -119,15 +132,15 @@
 
                 const position = this.mushroomTransform.location;
 
-                const dx = movementX * speed * dt;
-                const dz = movementZ * speed * dt;
+                const dx = worldX * speed * dt;
+                const dz = worldZ * speed * dt;
 
                 const newPosition = this.collisionSystem.move(position, dx, dz);
 
                 this.mushroomTransform.location = newPosition;
 
-                const angle = Math.atan2(movementX, movementZ);
-
+                const angle = Math.atan2(worldX, worldZ);
+                
                 const rotation = quat.setAxisAngle(
                     quat.create(),
                     vec3.fromValues(0, 1, 0),

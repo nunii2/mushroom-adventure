@@ -65,10 +65,16 @@ const startingRotation = quat.clone(mushroomTransform.rotation);
 // store the ravens initial rotation
 const ravenStartingRotation = quat.clone(ravenTransform.rotation);
 
-// Get the camera
+// camera thingies
 const cameraEntity = scene.getEntitiesByComponent(Camera)[0];
 const cameraTransform = cameraEntity.getComponent(Transform)!;
-const cameraOffset = vec3.fromValues(0, 5, 15)
+const camera = cameraEntity.getComponent(Camera)!;
+let cameraHorizontalRotation = 0;
+let cameraVerticalRotation = -15;
+const cameraDistance = 9;
+const cameraHeight = 4;
+const cameraSensitivity = 0.10;
+let isMouseLocked = false;
 
 
 // ------ Game State & Objective Logic ------ //
@@ -91,20 +97,22 @@ const keysPressed = new Set<string>();
 const collisionSystem = new CollisionSystem(treePositions);
 
 let ravenSystem = new RavenSystem(ravenTransform, perches, collisionSystem);
-const camera = cameraEntity.getComponent(Camera)!;
-let playerMovement = new PlayerMovement(scene, mushroom, keysPressed, collisionSystem);
+let playerMovement = new PlayerMovement(scene, mushroom, keysPressed, collisionSystem, () => cameraHorizontalRotation);
 
 function resetGameplay(): void {
     playerMovement.stop();
     mushroomTransform.location = vec3.clone(startingPosition);
     mushroomTransform.rotation = quat.clone(startingRotation);
     ravenTransform.rotation = quat.clone(ravenStartingRotation);
+    cameraHorizontalRotation = 0;
+    cameraVerticalRotation = -15;
 
     playerMovement = new PlayerMovement(
         scene,
         mushroom,
         keysPressed,
-        collisionSystem
+        collisionSystem,
+        () => cameraHorizontalRotation
     );
 
     ravenSystem = new RavenSystem(
@@ -134,21 +142,26 @@ function startLevel() {
 }
 
 function updateCamera(dt: number) {
-    // cam position
-    const targetPosition = vec3.add(
-        vec3.create(),
-        mushroomTransform.location,
-        cameraOffset
-    );
 
-    const newPosition = vec3.lerp(
-        vec3.create(),
-        cameraTransform.location,
-        targetPosition,
-        1
-    );
+    const yaw = cameraHorizontalRotation * Math.PI / 180;
+
+    const offsetX = Math.sin(yaw) * cameraDistance;
+    const offsetZ = Math.cos(yaw) * cameraDistance;
+
+    const targetPosition = vec3.fromValues(mushroomTransform.location[0] + offsetX,mushroomTransform.location[1] + cameraHeight, mushroomTransform.location[2] + offsetZ);
+
+    const smoothness = 8.0;
+    const alpha = 1.0 - Math.exp(-smoothness * dt);
+
+    const newPosition = vec3.lerp(vec3.create(),cameraTransform.location,targetPosition,alpha);
 
     cameraTransform.location = newPosition;
+
+    const targetRotation = quat.fromEuler(quat.create(),cameraVerticalRotation,cameraHorizontalRotation,0);
+
+    const newRotation = quat.slerp(quat.create(),cameraTransform.rotation,targetRotation,alpha);
+
+    cameraTransform.rotation = newRotation;
 }
 
 
@@ -171,6 +184,32 @@ const canvas = document.querySelector('canvas');
 if (!canvas) {
     throw Error("Could not find a canvas!");
 }
+
+// CAMERA THINGIES
+canvas.addEventListener("click", () => {
+    if (gameFlow.isGameplay) {
+        canvas.requestPointerLock();
+    }
+});
+
+// detect whether mouse is locked
+document.addEventListener("pointerlockchange", () => {
+    isMouseLocked = document.pointerLockElement === canvas;
+});
+
+document.addEventListener("mousemove", (event) => {
+    if (!isMouseLocked || !gameFlow.isGameplay) {
+        return;
+    }
+
+    cameraHorizontalRotation -= event.movementX * cameraSensitivity;
+    cameraVerticalRotation -= event.movementY * cameraSensitivity;
+
+    cameraVerticalRotation = Math.max(-65,Math.min(20, cameraVerticalRotation));
+});
+
+
+
 const renderState = new RenderState(gpuDevice, canvas);
 const menuRenderer = new MenuRenderer();
 const hudRenderer = new HUDRenderer();
@@ -259,6 +298,11 @@ window.addEventListener("keydown", (event) => {
 
     if (event.code === "Escape") {
         event.preventDefault();
+
+        // pointer for mouse
+        if (document.pointerLockElement) {
+            document.exitPointerLock();
+        }
 
         if (event.repeat) {
             return;
