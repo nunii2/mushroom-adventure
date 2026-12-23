@@ -120,9 +120,15 @@ export function _writeMaterialBuffer(state: RenderState, entity: Entity) {
  * @param state the render state
  * @param scene the current scene
  */
-export function updateBuffers(state: RenderState, scene: Scene) {
+export function updateBuffers(state: RenderState, scene: Scene, time: number = 0) {
     // We only update buffers that likely change every frame.
     // Change if your buffer update requirements are different.
+
+    // Escrivim el temps a la GPU cada frame
+    if (state.unlitRenderer?.timeBuffer) {
+        state.device.queue.writeBuffer(state.unlitRenderer.timeBuffer,0,new Float32Array([time]));
+    }
+
     for (const entity of scene.entities) {
         _writeCameraBuffer(state, entity);
         _writeTransformBuffer(state, entity);

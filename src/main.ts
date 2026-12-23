@@ -476,7 +476,7 @@ function update(timestamp: number) {
     if (!gameFlow.isGameplay) updateCamera(dt);
     computeTransforms(scene);
     computeSkins(scene);
-    updateBuffers(renderState, scene);
+    updateBuffers(renderState, scene, timestamp / 1000);
 
     render(renderState, scene);
 

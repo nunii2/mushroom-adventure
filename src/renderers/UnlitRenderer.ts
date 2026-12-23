@@ -27,6 +27,8 @@ export class UnlitRenderer {
     materialBindGroups: Map<Material, GPUBindGroup> = new Map();
     skinBindGroups: Map<Entity, GPUBindGroup> = new Map();
 
+    timeBuffer: GPUBuffer; // For the shader to read the time from main
+
     constructor(
         scene: Scene,
         camera: Entity,
@@ -42,11 +44,18 @@ export class UnlitRenderer {
 
         const cameraBindGroupLayout = renderState.device.createBindGroupLayout({
             label: 'UnlitCameraLayout',
-            entries: [{
+            entries: [
+                {
                 binding: 0,  // View + Projection matrix
                 visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
                 buffer: { type: 'uniform' }
-            }]
+                },
+                { //add the new time variable to grup 0
+                    binding: 1,  // u_time
+                    visibility: GPUShaderStage.VERTEX,
+                    buffer: { type: 'uniform' }
+                }
+            ]
         });
 
         const modelBindGroupLayout = renderState.device.createBindGroupLayout({
@@ -198,12 +207,25 @@ export class UnlitRenderer {
         if (!cameraComponent || !cameraComponent.cameraBuffer) {
             throw Error("Provided entity is not a valid camera!");
         }
+        // Create a buffer for the time
+        this.timeBuffer = renderState.device.createBuffer({
+            label: 'TimeUniformBuffer',
+            size: 16,
+            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+        });
+
         this.frameBindGroup = renderState.device.createBindGroup({
             layout: cameraBindGroupLayout,
-            entries: [{
+            entries: [
+                {
                 binding: 0,
                 resource: cameraComponent.cameraBuffer
-            }]
+                },
+                {
+                    binding: 1,
+                    resource: {buffer: this.timeBuffer}
+                }
+            ]
         });
 
         for (const entity of scene.entities) {

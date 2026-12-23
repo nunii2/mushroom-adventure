@@ -31,6 +31,7 @@ struct Model {
 }
 
 @group(0) @binding(0) var<uniform> camera: Camera;
+@group(0) @binding(1) var<uniform> u_time: f32; //I need this to implement the animated shader. And since it's global date of all the scene as the camera I added to group 0. 
 @group(1) @binding(0) var<uniform> model: Model;
 @group(2) @binding(0) var<uniform> color: vec4f;
 @group(2) @binding(1) var baseTexture: texture_2d<f32>;
@@ -42,13 +43,23 @@ fn vertex(input:VertexInput) -> VertexOutput {
     
     let worldPosition = model.matrix * vec4f(input.position, 1.0);
 
+    // Defind the wind and implementet to the position of the objects
+    let windX = (sin(u_time * 1.1 + worldPosition.x * 0.4 + worldPosition.z * 0.4) + sin(u_time * 3.8 + worldPosition.x * 2.5 + worldPosition.y * 1.5) * 0.25) * pow(max(0.0, input.position.y), 2.0) * 0.015;
+    let windZ = (cos(u_time * 0.9 + worldPosition.x * 0.3 + worldPosition.z * 0.5) * 0.6 + sin(u_time * 3.2 + worldPosition.z * 2.0 + worldPosition.y * 1.5) * 0.2) * pow(max(0.0, input.position.y), 2.0) * 0.015;    
+    
+    var windPosition = worldPosition;
+    windPosition.x += windX;
+    windPosition.z += windZ;
+
     var output: VertexOutput;
-    output.position = camera.projection * camera.view * worldPosition;
+    // output.position = camera.projection * camera.view * worldPosition;
+    output.position = camera.projection * camera.view * windPosition;
     output.uv = input.uv; 
 
     // ransform normal with model matrix
     output.normal = normalize((model.matrix * vec4f(input.normal, 0.0)).xyz); 
-    output.worldPosition = worldPosition.xyz;
+    // output.worldPosition = worldPosition.xyz;
+    output.worldPosition = windPosition.xyz;
 
     return output;
 }
@@ -62,9 +73,15 @@ fn vertexSkinned(input: SkinnedVertexInput) -> VertexOutput {
         input.weights.z * jointMatrices[input.joints.z] +
         input.weights.w * jointMatrices[input.joints.w];
 
+    let breath = sin(u_time * 2.5);
+    let breatheY = 1.0 + breath * 0.015;   // Breath vertically
+    let breatheXZ = 1.0 + breath * 0.035; // Breath horitzontally
+
     let skinnedPosition = skin * vec4f(input.position, 1.0);
 
-    let worldPosition = model.matrix * skinnedPosition;
+    let breathPosition = vec4f(skinnedPosition.x * breatheXZ, skinnedPosition.y * breatheY, skinnedPosition.z * breatheXZ, 1.0);
+
+    let worldPosition = model.matrix * breathPosition;
 
     // transform normal with skinning matrix
     let skinNormal = mat3x3f(skin[0].xyz, skin[1].xyz, skin[2].xyz) * input.normal;
