@@ -169,6 +169,9 @@ export class UnlitRenderer {
                 format: depthTextureFormat,
                 depthWriteEnabled: true,
                 depthCompare: 'less'
+            },
+            multisample: {
+                count: renderState.sampleCount
             }
         });
 
@@ -198,6 +201,9 @@ export class UnlitRenderer {
                 format: depthTextureFormat,
                 depthWriteEnabled: true,
                 depthCompare: 'less'
+            },
+            multisample: {
+                count: renderState.sampleCount
             }
         });
 

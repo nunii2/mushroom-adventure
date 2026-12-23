@@ -15,10 +15,15 @@ export function render(state: RenderState, scene: Scene) {
 
     const renderPass = commandEncoder.beginRenderPass({
         colorAttachments: [{
-            view: canvasTexture.createView(),
+            // view: canvasTexture.createView(),
+            // loadOp: 'clear',
+            // storeOp: 'store',
+            // clearValue: [0.71, 0.84, 0.76, 1.0]  
+            view: state.temporalTexture.view,
+            resolveTarget: canvasTexture.createView(),
+            clearValue: { r: 0.71, g: 0.84, b: 0.76, a: 1.0 }, // deixa el teu color de fons actual
             loadOp: 'clear',
-            storeOp: 'store',
-            clearValue: [0.71, 0.84, 0.76, 1.0]  
+            storeOp: 'discard',
         }],
         depthStencilAttachment: {
             view: depthView,

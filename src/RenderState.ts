@@ -16,6 +16,9 @@ export interface RenderTexture {
 export class RenderState {
     device: GPUDevice;
 
+    sampleCount: number = 4; // To do the average of 4 points
+    temporalTexture: RenderTexture;
+
     // Canvas
     
     canvas: HTMLCanvasElement;
@@ -59,10 +62,22 @@ export class RenderState {
             label: 'sceneDepthTexture',
             format: 'depth24plus',
             size: [this.canvas.width, this.canvas.height],
+            sampleCount: this.sampleCount, 
             usage: GPUTextureUsage.RENDER_ATTACHMENT
         });
         const sceneDepthTextureview = sceneDepthTexture.createView();
         this.sceneDepthTexture = { texture: sceneDepthTexture, view: sceneDepthTextureview };
+
+        // to store till 4 collors for the same pixel. 
+        const temporalTexture = this.device.createTexture({
+            label: 'temporalTexture',
+            format: this.canvasFormat,
+            size: [this.canvas.width, this.canvas.height],
+            sampleCount: this.sampleCount,
+            usage: GPUTextureUsage.RENDER_ATTACHMENT
+        });
+        this.temporalTexture = { texture: temporalTexture, view: temporalTexture.createView() };
+
 
         this.sampler = this.device.createSampler({
             addressModeU: 'repeat',
@@ -113,14 +128,25 @@ export class RenderState {
      */
     updateRenderTextureSizes(width: number, height: number) {
         this.sceneDepthTexture.texture.destroy();
+        this.temporalTexture.texture.destroy();
 
         this.sceneDepthTexture.texture = this.device.createTexture({
             label: 'sceneDepthTexture',
             format: 'depth24plus',
             size: [width, height],
+            sampleCount: this.sampleCount,
             usage: GPUTextureUsage.RENDER_ATTACHMENT
         });
         this.sceneDepthTexture.view = this.sceneDepthTexture.texture.createView();
+
+        this.temporalTexture.texture = this.device.createTexture({
+            label: 'temporalTexture',
+            format: this.canvasFormat,
+            size: [width, height],
+            sampleCount: this.sampleCount,
+            usage: GPUTextureUsage.RENDER_ATTACHMENT
+        });
+        this.temporalTexture.view = this.temporalTexture.texture.createView();
 
         this.canvas.width = width;
         this.canvas.height = height;
