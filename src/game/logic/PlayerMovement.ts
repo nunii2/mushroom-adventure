@@ -117,7 +117,7 @@
 
             this.mushroomTransform.location = vec3.fromValues( position[0], newHeight, position[2]);
 
-            // Start or stop walking animation
+            // start or stop walking animation
             if (moving && !this.isWalking) {
                 playAnimation(this.scene, this.mushroom, "Walk");
                 this.isWalking = true;
