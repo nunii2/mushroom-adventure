@@ -27,6 +27,7 @@ import { MenuSystem } from "./game/ui/MenuSystem.ts";
 import { HUDRenderer } from "./game/ui/HUDRenderer.ts";
 import { soundSystem } from "./game/audio/SoundSystem.ts";
 import { TriggerSystem } from "./game/logic/TriggerSystem.ts";
+import { RockPhysicsSystem } from "./game/logic/RockPhysicsSystem.ts";
 
 // LOAD SCENE
 const { scene, collectibleMushroomContent, ravenTransform, raven, treePositions, perches } = await loadScene();
@@ -116,6 +117,7 @@ triggerSystem.addSphereTrigger(
 // PLAYER MOVEMENT
 const keysPressed = new Set<string>();
 const collisionSystem = new CollisionSystem(treePositions);
+const rockPhysics = new RockPhysicsSystem(rockTransform, collisionSystem);
 
 let ravenSystem = new RavenSystem(scene, raven, ravenTransform, perches, collisionSystem);
 let playerMovement = new PlayerMovement(scene, mushroom, keysPressed, collisionSystem, () => cameraHorizontalRotation);
@@ -127,6 +129,7 @@ function resetGameplay(): void {
     ravenTransform.rotation = quat.clone(ravenStartingRotation);
     cameraHorizontalRotation = 0;
     cameraVerticalRotation = -15;
+    rockPhysics.reset();
 
     playerMovement = new PlayerMovement(
         scene,
@@ -450,7 +453,14 @@ function update(timestamp: number) {
     else if (gameFlow.isGameplay) {
         
         // Player movement.
+        // Remember where the player was before this frame's movement.
+        const previousPlayerPosition = vec3.clone(mushroomTransform.location);
+
+        // Move the player.
         playerMovement.update(dt);
+
+        // Resolve player-rock collision and update the rock.
+        rockPhysics.update(dt, mushroomTransform, previousPlayerPosition);
         updateCamera(dt);
         collectibleSystem.updateDrops(dt);
         if (ravenSystem.update(dt, mushroomTransform.location, collected > 0, cameraTransform, camera.perspectiveProjection)) {
