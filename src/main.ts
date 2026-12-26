@@ -29,7 +29,7 @@ import { soundSystem } from "./game/audio/SoundSystem.ts";
 import { TriggerSystem } from "./game/logic/TriggerSystem.ts";
 
 // LOAD SCENE
-const { scene, collectibleMushroomContent, ravenTransform, treePositions, perches } = await loadScene();
+const { scene, collectibleMushroomContent, ravenTransform, raven, treePositions, perches } = await loadScene();
 // background music
 
 const soundtrack = new Audio("data/soundtrack.mp3");
@@ -72,7 +72,7 @@ const cameraTransform = cameraEntity.getComponent(Transform)!;
 const camera = cameraEntity.getComponent(Camera)!;
 let cameraHorizontalRotation = 0;
 let cameraVerticalRotation = -15;
-const cameraDistance = 9;
+const cameraDistance = 10;
 const cameraHeight = 3;
 const cameraSensitivity = 0.10;
 let isMouseLocked = false;
@@ -112,7 +112,7 @@ triggerSystem.addSphereTrigger(
 const keysPressed = new Set<string>();
 const collisionSystem = new CollisionSystem(treePositions);
 
-let ravenSystem = new RavenSystem(ravenTransform, perches, collisionSystem);
+let ravenSystem = new RavenSystem(scene, raven, ravenTransform, perches, collisionSystem);
 let playerMovement = new PlayerMovement(scene, mushroom, keysPressed, collisionSystem, () => cameraHorizontalRotation);
 
 function resetGameplay(): void {
@@ -132,6 +132,8 @@ function resetGameplay(): void {
     );
 
     ravenSystem = new RavenSystem(
+        scene,
+        raven,
         ravenTransform,
         perches,
         collisionSystem

@@ -3,6 +3,9 @@ import type { Transform } from "../../components/Transform.ts";
 import type { CollisionSystem } from "./CollisionSystem.ts";
 import { RavenPathfinding } from "./RavenPathfinding.ts";
 import { soundSystem } from "../audio/SoundSystem.ts";
+import { playAnimation } from "../../systems/AnimationSystem.ts";
+import type { Entity } from "../../Entity.ts";
+import type { Scene } from "../../Scene.ts";
 
 enum RavenState {
     PERCHED,
@@ -31,14 +34,23 @@ export class RavenSystem {
     private readonly windupDuration = 0.45;
     private readonly diveDuration = 0.19;
 
-    constructor(bird: Transform, perches: vec3[], collisions: CollisionSystem) {
+    private readonly scene: Scene;
+    private readonly raven: Entity;
+
+    constructor(scene: Scene, raven: Entity, bird: Transform, perches: vec3[], collisions: CollisionSystem) {
+
+        this.scene = scene;
+        this.raven = raven;
+
         if (perches.length < 2) throw new Error("The raven needs two different perches.");
         this.bird = bird;
         this.perches = perches;
         this.navigation = new RavenPathfinding(collisions.obstacles, collisions.bounds);
         this.origin = vec3.clone(perches[0]);
+
         bird.location = vec3.clone(this.origin);
         bird.scale = vec3.fromValues(0.85, 0.85, 0.85);
+
     }
 
     private enter(state: RavenState): void {
@@ -46,6 +58,12 @@ export class RavenSystem {
         this.elapsed = 0;
         this.origin = vec3.clone(this.bird.location);
         this.replan = 0;
+
+        /*
+        if (state === RavenState.DIVE) {
+            playAnimation(this.scene, this.raven, "Atack");
+        }*/
+
         if (state === RavenState.ESCAPE) {
             const offset = 1 + Math.floor(Math.random() * (this.perches.length - 1));
             this.branch = (this.branch + offset) % this.perches.length;

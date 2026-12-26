@@ -39,14 +39,14 @@ export async function loadScene() {
     } = await response.json();
 
     //raven trans
-    const raven = ravenScene.getEntityByName("Cube.001");
-    const ravenTransform = raven.getComponent(Transform);
+    const raven = ravenScene.getEntityByName("Cube.001")!;
+    const ravenTransform = raven.getComponent(Transform)!;
 
     const scene = playerScene;
     const player = scene.getEntityByName("Armature");
     const playerTransform = player.getComponent(Transform);
     playerTransform.location = playerSpawn;
- 
+
     for (const entity of groundScene.entities) {
         scene.addEntity(entity);
     }
@@ -56,5 +56,5 @@ export async function loadScene() {
     }
 
 
-    return {scene, collectibleMushroomContent, ravenTransform, treePositions, perches};
+    return {scene, collectibleMushroomContent, ravenTransform, raven, treePositions, perches};
 }
