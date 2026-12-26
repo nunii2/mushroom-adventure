@@ -6,9 +6,7 @@ export async function loadScene() {
 
     // LOAD PLAYER MUSHROOM
     const playerParser = new GLTFParser();
-
     const playerContent = await fetch("data/mushroom_player.gltf").then((r) => r.text());
-
     playerParser.setJson(playerContent, "data/");
     const playerScene = await playerParser.parseScene(0);
 
@@ -29,6 +27,13 @@ export async function loadScene() {
     const groundScene = await groundParser.parseScene(0);
 
     const response = await fetch("data/forest.json");
+
+    const rockParser = new GLTFParser();
+    const rockContent = await fetch("data/rock.gltf").then((r) => r.text());
+    rockParser.setJson(rockContent, "data/");
+    const rockScene = await rockParser.parseScene(0);
+
+
 
     // positiojn where the mushroom has to put the collected mushrooms after findin ghtem all
 
@@ -55,6 +60,9 @@ export async function loadScene() {
         scene.addEntity(entity);
     }
 
+    for(const entity of rockScene.entities) {
+        scene.addEntity(entity);
+    }
 
     return {scene, collectibleMushroomContent, ravenTransform, raven, treePositions, perches};
 }

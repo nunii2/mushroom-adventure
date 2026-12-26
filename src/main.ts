@@ -66,6 +66,11 @@ const startingRotation = quat.clone(mushroomTransform.rotation);
 // store the ravens initial rotation
 const ravenStartingRotation = quat.clone(ravenTransform.rotation);
 
+const rock = scene.getEntityByName("Rock")!;
+const rockTransform = rock.getComponent(Transform)!;
+rockTransform.location = vec3.fromValues(4.5, 0.15, 4.5);
+
+
 // camera thingies
 const cameraEntity = scene.getEntitiesByComponent(Camera)[0];
 const cameraTransform = cameraEntity.getComponent(Transform)!;
@@ -274,7 +279,7 @@ const menuSystem = new MenuSystem(menuRenderer, (index) => {
         playMusic();
         return;
     }
-   if (gameFlow.state === GameState.EXIT_CONFIRMATION) {
+if (gameFlow.state === GameState.EXIT_CONFIRMATION) {
         switch (index) {
             case 0:
                 resumeGame();
