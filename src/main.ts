@@ -70,6 +70,7 @@ const ravenStartingRotation = quat.clone(ravenTransform.rotation);
 const rock = scene.getEntityByName("Rock")!;
 const rockTransform = rock.getComponent(Transform)!;
 rockTransform.location = vec3.fromValues(4.5, 0.15, 4.5);
+rockTransform.scale = vec3.fromValues(40, 40, 40);
 
 
 // camera thingies

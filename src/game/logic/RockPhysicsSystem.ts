@@ -8,13 +8,13 @@ export class RockPhysicsSystem {
 
     // Tune these to match the actual models.
     private readonly rockRadius = 0.8;
-    private readonly playerRadius = 0.45;
+    private readonly playerRadius = 0.0;
 
     // Approximate physical properties.
-    private readonly rockMass = 2.0;
+    private readonly rockMass = 5.0;
     private readonly playerMass = 3.0;
     private readonly restitution = 0.25; // 0 = no bounce, 1 = very bouncy
-    private readonly friction = 2.0;
+    private readonly friction = 8.0;
 
     private velocity = vec3.create();
     private angularVelocity = 0;
