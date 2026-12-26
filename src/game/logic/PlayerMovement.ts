@@ -48,7 +48,7 @@
             this.keysPressed.clear();
 
             if (this.isWalking) {
-                pauseAnimation(this.scene, this.mushroom, "Walk");
+                pauseAnimation(this.scene, this.mushroom, "walking");
                 this.isWalking = false;
             }
         }
@@ -119,12 +119,12 @@
 
             // start or stop walking animation
             if (moving && !this.isWalking) {
-                playAnimation(this.scene, this.mushroom, "Walk");
+                playAnimation(this.scene, this.mushroom, "walking");
                 this.isWalking = true;
             }
 
             if (!moving && this.isWalking) {
-                pauseAnimation(this.scene, this.mushroom, "Walk");
+                pauseAnimation(this.scene, this.mushroom, "walking");
                 this.isWalking = false;
             }
 

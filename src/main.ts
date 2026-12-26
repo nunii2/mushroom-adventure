@@ -3,7 +3,7 @@ import { updateBuffers } from "./systems/BufferUpdateSystem.ts";
 import { prepareRendering } from "./systems/PrepareRenderSystem.ts";
 import { render } from "./systems/RenderSystem.ts";
 import { computeTransforms } from "./systems/TransformSystem.ts";
-import { animate as animateScene} from "./systems/AnimationSystem.ts";
+import { animate as animateScene, playAnimation} from "./systems/AnimationSystem.ts";
 import { createBuffers } from "./systems/BufferInitSystem.ts";
 import { GLTFParser } from "./parsers/GLTFParser.ts"; // probably can delete
 import { Camera } from "./components/Camera.ts";
@@ -29,8 +29,7 @@ import { soundSystem } from "./game/audio/SoundSystem.ts";
 import { TriggerSystem } from "./game/logic/TriggerSystem.ts";
 
 // LOAD SCENE
-const { scene, mushroomContent, ravenTransform, treePositions, perches } = await loadScene();
-
+const { scene, collectibleMushroomContent, ravenTransform, treePositions, perches } = await loadScene();
 // background music
 
 const soundtrack = new Audio("data/soundtrack.mp3");
@@ -50,14 +49,15 @@ function playMusic(): void {
 }
 
 // for picking up mushrooms
-const collectibleSystem = new CollectibleSystem(scene, mushroomContent);
+const collectibleSystem = new CollectibleSystem(scene, collectibleMushroomContent);
 
 await collectibleSystem.initialize(maxMushrooms);
 
 // find the mushroom player
-const mushroom = scene.getEntityByName("MushroomRig")!;
+const mushroom = scene.getEntityByName("Armature")!;
 const mushroomTransform = mushroom.getComponent(Transform)!;
-mushroomTransform.scale = vec3.fromValues(0.6, 0.6, 0.6);
+mushroomTransform.scale = vec3.fromValues(1.5, 1.5, 1.5);
+playAnimation(scene, mushroom, "standing.001");
 
 // store the players initial poision and rotation
 const startingPosition = vec3.clone(mushroomTransform.location);
@@ -73,7 +73,7 @@ const camera = cameraEntity.getComponent(Camera)!;
 let cameraHorizontalRotation = 0;
 let cameraVerticalRotation = -15;
 const cameraDistance = 9;
-const cameraHeight = 4;
+const cameraHeight = 3;
 const cameraSensitivity = 0.10;
 let isMouseLocked = false;
 
