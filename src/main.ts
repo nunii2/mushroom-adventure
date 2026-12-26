@@ -67,10 +67,17 @@ const startingRotation = quat.clone(mushroomTransform.rotation);
 // store the ravens initial rotation
 const ravenStartingRotation = quat.clone(ravenTransform.rotation);
 
+/*
 const rock = scene.getEntityByName("Rock")!;
 const rockTransform = rock.getComponent(Transform)!;
 rockTransform.location = vec3.fromValues(4.5, 0.15, 4.5);
-rockTransform.scale = vec3.fromValues(40, 40, 40);
+rockTransform.scale = vec3.fromValues(40, 40, 40);*/
+
+const orb = scene.getEntityByName("Orb")!;
+const orbTransform = orb.getComponent(Transform)!;
+orbTransform.scale = vec3.fromValues(0.3, 0.3, 0.3);
+orbTransform.location = vec3.fromValues(-4.5, 0.5, 4.5);
+
 
 
 // camera thingies
@@ -118,7 +125,8 @@ triggerSystem.addSphereTrigger(
 // PLAYER MOVEMENT
 const keysPressed = new Set<string>();
 const collisionSystem = new CollisionSystem(treePositions);
-const rockPhysics = new RockPhysicsSystem(rockTransform, collisionSystem);
+//const rockPhysics = new RockPhysicsSystem(rockTransform, collisionSystem);
+const orbPhysics = new RockPhysicsSystem(orbTransform, collisionSystem);
 
 let ravenSystem = new RavenSystem(scene, raven, ravenTransform, perches, collisionSystem);
 let playerMovement = new PlayerMovement(scene, mushroom, keysPressed, collisionSystem, () => cameraHorizontalRotation);
@@ -130,7 +138,8 @@ function resetGameplay(): void {
     ravenTransform.rotation = quat.clone(ravenStartingRotation);
     cameraHorizontalRotation = 0;
     cameraVerticalRotation = -15;
-    rockPhysics.reset();
+    //rockPhysics.reset();
+    orbPhysics.reset();
 
     playerMovement = new PlayerMovement(
         scene,
@@ -461,7 +470,8 @@ function update(timestamp: number) {
         playerMovement.update(dt);
 
         // Resolve player-rock collision and update the rock.
-        rockPhysics.update(dt, mushroomTransform, previousPlayerPosition);
+        //rockPhysics.update(dt, mushroomTransform, previousPlayerPosition);
+        orbPhysics.update(dt, mushroomTransform, previousPlayerPosition);
         updateCamera(dt);
         collectibleSystem.updateDrops(dt);
         if (ravenSystem.update(dt, mushroomTransform.location, collected > 0, cameraTransform, camera.perspectiveProjection)) {

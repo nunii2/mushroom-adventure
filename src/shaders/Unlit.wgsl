@@ -114,6 +114,16 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
     if (materialColor.a < 0.5) { //transparent, za travo
         discard;
     }
+
+    if (abs(color.a - 0.99) < 0.001) { //orb
+        let n = normalize(input.normal);
+        let v = normalize(cameraPosition() - input.worldPosition);
+        let facing = max(dot(n, v), 0.0);
+        // pale centre, deeper blue at the edge
+        let glow = mix(vec3f(0.12, 0.42, 1.0), color.rgb, pow(facing, 1.5));
+        return vec4f(glow * 3.0, 1.0);
+    }
+
     let lightColor = vec3(1.0, 1.0, 1.0);
     let lightPosition = vec3(-1.0, 6.0, 1.0); // change light position here
 

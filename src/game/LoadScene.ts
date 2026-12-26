@@ -28,12 +28,16 @@ export async function loadScene() {
 
     const response = await fetch("data/forest.json");
 
+    /*
     const rockParser = new GLTFParser();
     const rockContent = await fetch("data/rock.gltf").then((r) => r.text());
     rockParser.setJson(rockContent, "data/");
-    const rockScene = await rockParser.parseScene(0);
+    const rockScene = await rockParser.parseScene(0);*/
 
-
+    const orbParser = new GLTFParser();
+    const orbContent = await fetch("data/glowing_orb.gltf").then((r) => r.text());
+    orbParser.setJson(orbContent, "data/");
+    const orbScene = await orbParser.parseScene(0);
 
     // positiojn where the mushroom has to put the collected mushrooms after findin ghtem all
 
@@ -60,7 +64,12 @@ export async function loadScene() {
         scene.addEntity(entity);
     }
 
+    /*
     for(const entity of rockScene.entities) {
+        scene.addEntity(entity);
+    }*/
+
+    for (const entity of orbScene.entities) {
         scene.addEntity(entity);
     }
 
