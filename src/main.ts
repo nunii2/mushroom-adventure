@@ -78,8 +78,6 @@ const orbTransform = orb.getComponent(Transform)!;
 orbTransform.scale = vec3.fromValues(0.3, 0.3, 0.3);
 orbTransform.location = vec3.fromValues(-4.5, 0.5, 4.5);
 
-
-
 // camera thingies
 const cameraEntity = scene.getEntitiesByComponent(Camera)[0];
 const cameraTransform = cameraEntity.getComponent(Transform)!;
