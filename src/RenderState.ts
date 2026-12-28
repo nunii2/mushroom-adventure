@@ -1,5 +1,5 @@
 import type { UnlitRenderer } from "./renderers/UnlitRenderer.ts";
-
+import type { PostProcessRenderer } from "./renderers/PostProcessRenderer.ts";
 
 /**
  * A bundle of render texture and its view, used for texture storage.
@@ -9,7 +9,6 @@ export interface RenderTexture {
     view: GPUTextureView;
 }
 
-
 /**
  * A structure that stores rendering data and interfaces.
  */
@@ -17,6 +16,8 @@ export class RenderState {
     device: GPUDevice;
 
     sampleCount: number = 4; // To do the average of 4 points
+    sceneFormat: GPUTextureFormat = 'rgba16float';
+    sceneTexture: RenderTexture;
     temporalTexture: RenderTexture;
 
     // Canvas
@@ -34,9 +35,8 @@ export class RenderState {
     sampler: GPUSampler;
 
     // Renderers
-
     unlitRenderer: UnlitRenderer | null = null;
-
+    PostProcessRenderer: PostProcessRenderer | null = null;
 
     constructor(device: GPUDevice, canvas: HTMLCanvasElement) {
         this.device = device;
@@ -71,13 +71,21 @@ export class RenderState {
         // to store till 4 collors for the same pixel. 
         const temporalTexture = this.device.createTexture({
             label: 'temporalTexture',
-            format: this.canvasFormat,
+            format: this.sceneFormat,
             size: [this.canvas.width, this.canvas.height],
             sampleCount: this.sampleCount,
             usage: GPUTextureUsage.RENDER_ATTACHMENT
         });
         this.temporalTexture = { texture: temporalTexture, view: temporalTexture.createView() };
 
+        // To apply post proces effects. 
+        const sceneTexture = this.device.createTexture({
+            label: 'sceneTexture',
+            format: this.sceneFormat,
+            size: [this.canvas.width, this.canvas.height],
+            usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+        });
+        this.sceneTexture = { texture: sceneTexture, view: sceneTexture.createView() };
 
         this.sampler = this.device.createSampler({
             addressModeU: 'repeat',
@@ -126,9 +134,11 @@ export class RenderState {
      * @param width Canvas width
      * @param height Canvas height
      */
+
     updateRenderTextureSizes(width: number, height: number) {
         this.sceneDepthTexture.texture.destroy();
         this.temporalTexture.texture.destroy();
+        this.sceneTexture.texture.destroy();
 
         this.sceneDepthTexture.texture = this.device.createTexture({
             label: 'sceneDepthTexture',
@@ -141,12 +151,23 @@ export class RenderState {
 
         this.temporalTexture.texture = this.device.createTexture({
             label: 'temporalTexture',
-            format: this.canvasFormat,
+            format: this.sceneFormat,
             size: [width, height],
             sampleCount: this.sampleCount,
             usage: GPUTextureUsage.RENDER_ATTACHMENT
         });
         this.temporalTexture.view = this.temporalTexture.texture.createView();
+
+        this.sceneTexture.texture = this.device.createTexture({
+            label: 'sceneTexture',
+            format: this.sceneFormat,
+            size: [width, height],
+            usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+        });
+        this.sceneTexture.view = this.sceneTexture.texture.createView();
+
+        // <-- 4. Avisem al post-process que la textura ha canviat
+        this.PostProcessRenderer?.updateBindGroup(this);
 
         this.canvas.width = width;
         this.canvas.height = height;

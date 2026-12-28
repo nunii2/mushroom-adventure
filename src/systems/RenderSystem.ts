@@ -6,7 +6,7 @@ import type { Scene } from "../Scene.ts";
  * A system that renders the given scene.
  * @param state render state
  * @param scene the scene
- */
+ */ 
 export function render(state: RenderState, scene: Scene) {
     const canvasTexture = state.context.getCurrentTexture();
     const depthView = state.sceneDepthTexture.view;
@@ -20,7 +20,8 @@ export function render(state: RenderState, scene: Scene) {
             // storeOp: 'store',
             // clearValue: [0.71, 0.84, 0.76, 1.0]  
             view: state.temporalTexture.view,
-            resolveTarget: canvasTexture.createView(),
+            // resolveTarget: canvasTexture.createView(),
+            resolveTarget: state.sceneTexture.view, 
             clearValue: { r: 0.71, g: 0.84, b: 0.76, a: 1.0 }, // deixa el teu color de fons actual
             loadOp: 'clear',
             storeOp: 'discard',
@@ -37,5 +38,6 @@ export function render(state: RenderState, scene: Scene) {
     state.unlitRenderer?.render(renderPass, scene);
 
     renderPass.end();
+    state.PostProcessRenderer?.render(commandEncoder, canvasTexture.createView());
     state.device.queue.submit([commandEncoder.finish()]);
 }
