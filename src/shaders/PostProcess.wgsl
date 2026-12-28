@@ -54,5 +54,30 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
     // Gamma Correction
     finalColor = pow(max(finalColor, vec3f(0.0)), vec3f(1.0 / 2.2)); // gamma == 2.2
 
+<<<<<<< Updated upstream
+=======
+    // Contour 
+    // https://www.youtube.com/watch?v=prMiGCpOvzM
+    // let texSize = vec2f(textureDimensions(baseTexture));
+    // let step = 1.0 / texSize; // 1 píxel de distància
+    // let edgeThreshold = 0.1;  // Quant de diferent ha de ser per considerar-se una vora
+
+    // // Reutilitzem les 8 direccions (o només 4 si vols que vagi el doble de ràpid)
+    // var isEdge = false;
+    // for (var i = 0; i < 8; i++) {
+    //     let neighborColor = textureSampleLevel(baseTexture, textureSampler, input.uv + direcctionsArray[i] * step, 0.0).rgb;        
+    //     let diff = length(colorPixel - neighborColor);
+
+    //     if (diff > edgeThreshold) {
+    //         isEdge = true;
+    //         break; // Ja hem trobat un veí molt diferent, no cal mirar la resta!
+    //     }
+    // }
+
+    // if (isEdge) {
+    //     finalColor = vec3f(0.0); // Pintem el contorn de negre
+    // }
+
+>>>>>>> Stashed changes
     return vec4f(finalColor, 1.0);
 }
