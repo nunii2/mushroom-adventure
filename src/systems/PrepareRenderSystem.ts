@@ -2,6 +2,7 @@ import { Camera } from "../components/Camera.ts";
 import { Mesh } from "../components/Mesh.ts";
 import { BasicMaterial } from "../data/Material.ts";
 import { UnlitRenderer } from "../renderers/UnlitRenderer.ts";
+import { PostProcessRenderer } from "../renderers/PostProcessRenderer.ts";
 import type { RenderState } from "../RenderState.ts";
 import type { Scene } from "../Scene.ts";
 
@@ -11,7 +12,7 @@ import type { Scene } from "../Scene.ts";
  * Prepares textures and renderers.
  * @param state render state
  * @param scene current scene
- */
+ */ 
 export async function prepareRendering(state: RenderState, scene: Scene) {
     console.log("Preparing textures...");
 
@@ -36,8 +37,9 @@ export async function prepareRendering(state: RenderState, scene: Scene) {
         scene,
         camera,
         state.sceneDepthTexture.texture.format,
-        state.canvasFormat,
+        state.sceneFormat,
         state
     );
     state.unlitRenderer = unlitRenderer;
+    state.PostProcessRenderer = new PostProcessRenderer(state);
 }
