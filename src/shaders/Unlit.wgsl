@@ -151,16 +151,17 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
     if (max(dot(N, L), 0.0) > 0) { //no highlight where surfaces away
         specular = ks * pow(max(dot(R, V), 0.0), p) * specularColor * lightIntensity;
     }
-    let rgb = materialColor.rgb * (diffuse + ambient) + specular;
+    let colorPixel = materialColor.rgb * (diffuse + ambient) + specular;
 
     // FOG 
-    // <https://webcodingcenter.com/webgl/specular-lighting-and-fog--linear-and-exponential-fog.html
+    // https://webcodingcenter.com/webgl/specular-lighting-and-fog--linear-and-exponential-fog.html
     let pixelDistance = length(cameraPosition() - input.worldPosition);
-    let fogDensity = 0.013;
-    let f = clamp(1.0 - exp(-pow(pixelDistance * fogDensity, 2.0)),0.0,1.0);
-    let fogColor: vec3<f32> = vec3f(0.71,0.84,0.76);
+    let fogDensity = 0.02;
+    let fogColor: vec3<f32> = vec3f(0.93,0.91,0.87);
 
-    let rgb_fog: vec3<f32> = (1-f) * rgb + f * fogColor; // We do a lineal interpolation with between the fog and the 
+    let f = clamp(exp(-pow(pixelDistance * fogDensity, 2.0)),0.0,1.0);
+
+    let rgb_fog: vec3<f32> = mix(fogColor,colorPixel,f);  
 
     return vec4f(rgb_fog, materialColor.a);
 
