@@ -16,26 +16,47 @@ fn vertexMain(@builtin(vertex_index) vertexIndex: u32) -> VertexOutput {
 
 @group(0) @binding(0) var baseTexture: texture_2d<f32>; //final screen
 @group(0) @binding(1) var textureSampler: sampler; // to read it
+@group(0) @binding(2) var depthTexture: texture_depth_multisampled_2d; // MSAA depth
 
 @fragment
 fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
-    let colorPixel = textureSample(baseTexture, textureSampler, input.uv).rgb;
+    // let colorPixel = textureSample(baseTexture, textureSampler, input.uv).rgb;
+    let texSize = vec2f(textureDimensions(baseTexture));
+    let direcctionsArray = array<vec2f, 8>(vec2f( 1.0,  0.0), vec2f(-1.0,  0.0), vec2f( 0.0,  1.0), vec2f( 0.0, -1.0), vec2f( 0.7,  0.7), vec2f(-0.7,  0.7), vec2f( 0.7, -0.7), vec2f(-0.7, -0.7)); // Around a pixel
+
+    // https://photographylife.com/what-is-depth-of-field
+    // https://www.webgpu.net/en/guides/depth/
+    // Depth of field, I need the depth texture
+    let pixelCoords = vec2i(input.position.xy);
+    let rawDepth = textureLoad(depthTexture, pixelCoords, 0); // Mostra 0 del MSAA
+
+    // Ajusta aquests 3 valors segons el near/far de la teva càmera:
+    // let focusDepth = textureLoad(depthTexture, vec2i(texSize * 0.5), 0); // Distància que vols nítida (sol estar entre 0.85 i 0.99)
+    let focusDepth = 0.985;
+    let focusRange = 0.008; // Marge de nitidesa al voltant del focus
+    let maxBlur = 5.0;     // Radi màxim del desenfocament en píxels
+
+    let blurAmount = clamp((abs(rawDepth - focusDepth) - focusRange) / focusRange, 0.0, 1.0);
+    let dofOffset = (blurAmount * maxBlur) / texSize;
+
+    var dofColor = vec3f(0.0);
+    for (var i = 0; i < 8; i++) {
+        dofColor += textureSampleLevel(baseTexture, textureSampler, input.uv + direcctionsArray[i] * dofOffset, 0.0).rgb;
+    }
+    let colorPixel= dofColor / 8.0; // Substituïm el color base pel color desenfocat
 
     // Blooming
     // https://developer.playcanvas.com/user-manual/graphics/posteffects/legacy/bloom/
     var bloom = vec3f(0.0); // To add the light of the pixels around. 
     let offset = 0.01; // space to apply the bloom around the bright object.  
 
-    let direcctionsArray = array<vec2f, 8>(vec2f( 1.0,  0.0), vec2f(-1.0,  0.0), vec2f( 0.0,  1.0), vec2f( 0.0, -1.0), vec2f( 0.7,  0.7), vec2f(-0.7,  0.7), vec2f( 0.7, -0.7), vec2f(-0.7, -0.7)); // Around a pixel
-
-    let threshold = 1.0; 
     for (var i = 0; i < 8; i++) {
         let sampleColor = textureSample(baseTexture, textureSampler, input.uv + direcctionsArray[i] * offset).rgb;
         
         // Brightness of one of the pixels next to the pixel 
         let brightness = max(sampleColor.r, max(sampleColor.g, sampleColor.b));
         
-        if (brightness > threshold) {
+        if (brightness > 1.0) {
             bloom += sampleColor;
         }
     }
@@ -54,11 +75,10 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
     // Gamma Correction
     finalColor = pow(max(finalColor, vec3f(0.0)), vec3f(1.0 / 2.2)); // gamma == 2.2
 
-<<<<<<< Updated upstream
-=======
+    
+
     // Contour 
     // https://www.youtube.com/watch?v=prMiGCpOvzM
-    // let texSize = vec2f(textureDimensions(baseTexture));
     // let step = 1.0 / texSize; // 1 píxel de distància
     // let edgeThreshold = 0.1;  // Quant de diferent ha de ser per considerar-se una vora
 
@@ -78,6 +98,7 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
     //     finalColor = vec3f(0.0); // Pintem el contorn de negre
     // }
 
->>>>>>> Stashed changes
+    // return vec4f(vec3f(blurAmount),1.0);
+    // return vec4f(vec3f(rawDepth), 1.0);
     return vec4f(finalColor, 1.0);
 }

@@ -33,6 +33,15 @@ export class PostProcessRenderer {
                     sampler: {
                         type: 'filtering'
                     }
+                },
+                {
+                    binding: 2, // depthTexture
+                    visibility: GPUShaderStage.FRAGMENT,
+                    texture: {
+                        sampleType: 'depth',
+                        viewDimension: '2d',
+                        multisampled: true
+                    }
                 }
             ]
         });
@@ -88,6 +97,10 @@ export class PostProcessRenderer {
                 {
                     binding: 1,
                     resource: this.linearSampler
+                },
+                {
+                binding: 2,
+                resource: renderState.sceneDepthTexture.view
                 }
             ]
         });

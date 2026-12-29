@@ -406,7 +406,7 @@ function resize() {
         height = 1;
     }
 
-    let aspect = width / height;
+    let aspect = width / height; 
 
     const cameraEntities = scene?.getEntitiesByComponent(Camera) ?? [];
     for (const cameraEntity of cameraEntities) {

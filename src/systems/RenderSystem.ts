@@ -28,7 +28,7 @@ export function render(state: RenderState, scene: Scene) {
         }],
         depthStencilAttachment: {
             view: depthView,
-            depthStoreOp: 'discard',
+            depthStoreOp: 'store',
             depthLoadOp: 'clear',
             depthClearValue: 1,
             depthReadOnly: false,

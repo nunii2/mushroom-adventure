@@ -63,7 +63,7 @@ export class RenderState {
             format: 'depth24plus',
             size: [this.canvas.width, this.canvas.height],
             sampleCount: this.sampleCount, 
-            usage: GPUTextureUsage.RENDER_ATTACHMENT
+            usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
         });
         const sceneDepthTextureview = sceneDepthTexture.createView();
         this.sceneDepthTexture = { texture: sceneDepthTexture, view: sceneDepthTextureview };
@@ -145,7 +145,7 @@ export class RenderState {
             format: 'depth24plus',
             size: [width, height],
             sampleCount: this.sampleCount,
-            usage: GPUTextureUsage.RENDER_ATTACHMENT
+            usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
         });
         this.sceneDepthTexture.view = this.sceneDepthTexture.texture.createView();
 
