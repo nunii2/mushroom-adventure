@@ -99,6 +99,7 @@ let remainingTime = 0;
 // UI elements
 const dialogueBox = document.getElementById("dialogue-box")!;
 const dialogueText = document.getElementById("dialogue-text")!;
+const returnMessage = document.getElementById("return-message")!;
 
 // Game state and dialogue are now managed by GameFlow.
 const gameFlow = new GameFlow({
@@ -431,6 +432,10 @@ function update(timestamp: number) {
 
     const dt = (timestamp - lastTime) / 1000;
     lastTime = timestamp;
+
+    // tell the player to go back when all mushrooms are collected
+    const allCollected = gameFlow.isGameplay && collected >= gameFlow.level.mushrooms;
+    returnMessage.style.display = allCollected ? "block" : "none";
 
     // Freeze the game when game is paused on you lose
     if (gameFlow.state === GameState.EXIT_CONFIRMATION || gameFlow.state === GameState.LOSE) {
