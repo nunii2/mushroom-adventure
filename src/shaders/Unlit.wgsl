@@ -42,7 +42,6 @@ struct Model {
 @group(3) @binding(0) var<storage, read> jointMatrices: array<mat4x4f>;
 
 
-
 @vertex
 fn vertex(input:VertexInput) -> VertexOutput {
     
@@ -201,7 +200,6 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
     }
 
     let colorPixel = materialColor.rgb * (diffuse + moonLight + ambient) + specular;
-
 
     //SHADOWS 
     // SORRY AINA UNA HERE I HAD TO COMMENT THIS ONE OUT BECAUSE I HAD PROBLEMS WITH MAKIGN THE NIGHT VIBE

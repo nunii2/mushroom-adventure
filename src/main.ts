@@ -13,7 +13,7 @@ import { KeyframeAnimations } from "./components/KeyframeAnimation.ts";
 import { Transform, TransformType } from "./components/Transform.ts";
 import { vec3, quat } from "gl-matrix";
 import { Mesh } from "./components/Mesh.ts";
-import type { Entity } from "./Entity.ts";
+import { Entity } from "./Entity.js";
 
 //added na novo
 import { loadScene } from "./game/LoadScene.ts";
@@ -68,16 +68,31 @@ const startingRotation = quat.clone(mushroomTransform.rotation);
 // store the ravens initial rotation
 const ravenStartingRotation = quat.clone(ravenTransform.rotation);
 
-/*
-const rock = scene.getEntityByName("Rock")!;
-const rockTransform = rock.getComponent(Transform)!;
-rockTransform.location = vec3.fromValues(4.5, 0.15, 4.5);
-rockTransform.scale = vec3.fromValues(40, 40, 40);*/
-
 const orb = scene.getEntityByName("Orb")!;
 const orbTransform = orb.getComponent(Transform)!;
 orbTransform.scale = vec3.fromValues(0.3, 0.3, 0.3);
 orbTransform.location = vec3.fromValues(-4.5, 0.5, 4.5);
+// two more orbs, they share the mesh of the first one
+const orbPositions = [
+    vec3.fromValues(6, 0.5, -7), 
+    vec3.fromValues(-10, 0.5, -8),
+    vec3.fromValues(15, 0.5, 15),
+    vec3.fromValues(-15, 0.5, -15),
+    vec3.fromValues(12, 0.5, -12),
+    vec3.fromValues(-12, 0.5, 12)
+    //vec3.fromValues(20, 0.5, 10)  at the lake  
+];
+const orbTransforms = [orbTransform];
+for (const position of orbPositions) {
+    const copy = new Entity();
+    const transform = new Transform(TransformType.Free);
+    transform.scale = vec3.fromValues(0.3, 0.3, 0.3);
+    transform.location = position;
+    copy.addComponent(transform);
+    copy.addComponent(orb.getComponent(Mesh)!);
+    scene.addEntity(copy);
+    orbTransforms.push(transform);
+}
 
 // camera thingies
 const cameraEntity = scene.getEntitiesByComponent(Camera)[0];
@@ -85,8 +100,8 @@ const cameraTransform = cameraEntity.getComponent(Transform)!;
 const camera = cameraEntity.getComponent(Camera)!;
 let cameraHorizontalRotation = 0;
 let cameraVerticalRotation = -15;
-const cameraDistance = 10; //10
-const cameraHeight = 3; //3
+const cameraDistance = 7; //8
+const cameraHeight = 2.5; //3
 const cameraSensitivity = 0.10;
 let isMouseLocked = false;
 
@@ -125,8 +140,8 @@ triggerSystem.addSphereTrigger(
 // PLAYER MOVEMENT
 const keysPressed = new Set<string>();
 const collisionSystem = new CollisionSystem(buildSceneColliders(scene));
-//const rockPhysics = new RockPhysicsSystem(rockTransform, collisionSystem);
-const orbPhysics = new RockPhysicsSystem(orbTransform, collisionSystem);
+//const orbPhysics = new RockPhysicsSystem(orbTransform, collisionSystem);
+const orbPhysics = orbTransforms.map((t) => new RockPhysicsSystem(t, collisionSystem));
 
 let ravenSystem = new RavenSystem(scene, raven, ravenTransform, perches, collisionSystem);
 let playerMovement = new PlayerMovement(scene, mushroom, keysPressed, collisionSystem, () => cameraHorizontalRotation);
@@ -138,8 +153,7 @@ function resetGameplay(): void {
     ravenTransform.rotation = quat.clone(ravenStartingRotation);
     cameraHorizontalRotation = 0;
     cameraVerticalRotation = -15;
-    //rockPhysics.reset();
-    orbPhysics.reset();
+    orbPhysics.forEach((orb) => orb.reset());
 
     playerMovement = new PlayerMovement(
         scene,
@@ -185,20 +199,16 @@ function updateCamera(dt: number) {
 
     const offsetX = Math.sin(yaw) * cameraDistance;
     const offsetZ = Math.cos(yaw) * cameraDistance;
-
     const targetPosition = vec3.fromValues(mushroomTransform.location[0] + offsetX,mushroomTransform.location[1] + cameraHeight, mushroomTransform.location[2] + offsetZ);
 
     const smoothness = 8.0;
     const alpha = 1.0 - Math.exp(-smoothness * dt);
 
     const newPosition = vec3.lerp(vec3.create(),cameraTransform.location,targetPosition,alpha);
-
     cameraTransform.location = newPosition;
 
     const targetRotation = quat.fromEuler(quat.create(),cameraVerticalRotation,cameraHorizontalRotation,0);
-
     const newRotation = quat.slerp(quat.create(),cameraTransform.rotation,targetRotation,alpha);
-
     cameraTransform.rotation = newRotation;
 }
 
@@ -474,8 +484,7 @@ function update(timestamp: number) {
         playerMovement.update(dt);
 
         // Resolve player-rock collision and update the rock.
-        //rockPhysics.update(dt, mushroomTransform, previousPlayerPosition);
-        orbPhysics.update(dt, mushroomTransform, previousPlayerPosition);
+        orbPhysics.forEach((orb) => orb.update(dt, mushroomTransform, previousPlayerPosition));
         updateCamera(dt);
         collectibleSystem.updateDrops(dt);
         if (ravenSystem.update(dt, mushroomTransform.location, collected > 0, cameraTransform, camera.perspectiveProjection)) {
@@ -509,6 +518,7 @@ function update(timestamp: number) {
     computeTransforms(scene);
     computeSkins(scene);
     updateBuffers(renderState, scene, timestamp / 1000);
+
 
     render(renderState, scene);
 

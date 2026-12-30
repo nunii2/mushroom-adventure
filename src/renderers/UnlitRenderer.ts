@@ -28,7 +28,6 @@ export class UnlitRenderer {
     skinBindGroups: Map<Entity, GPUBindGroup> = new Map();
 
     timeBuffer: GPUBuffer; // For the shader to read the time from main
-
     //SHADOWS:
     shadowTexture: GPUTexture;
     shadowSampler: GPUSampler;
@@ -261,6 +260,7 @@ export class UnlitRenderer {
             size: 64,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
         });
+
 
         this.frameBindGroup = renderState.device.createBindGroup({
             layout: cameraBindGroupLayout,
