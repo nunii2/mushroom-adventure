@@ -1,26 +1,24 @@
 import { vec3 } from "gl-matrix";
 
-type CircleCollider = {
-    x: number;
-    z: number;
-    radius: number;
-};
+export type Collider =
+    | { shape: "circle"; x: number; z: number; radius: number }
+    | { shape: "cylinder"; x: number; z: number; radius: number; minY: number; maxY: number };
 
 export class CollisionSystem {
 
     private playerRadius = 0.45;
 
     // ground boundaries
-    readonly bounds = { minX: -30, maxX: 30, minZ: -30, maxZ: 30 };
+    readonly bounds = { minX: -31.5, maxX: 31.5, minZ: -31.5, maxZ: 31.5 };
 
-    readonly obstacles: CircleCollider[];
+    readonly obstacles: Collider[];
 
-    constructor(treePositions: vec3[]) {
-        this.obstacles = treePositions.map(([x, , z]) => ({ x, z, radius: 0.5 }));
-        this.obstacles.push({ x: 0, z: 0, radius: 2.6 });
+    constructor(colliders: Collider[]) {
+        // the circle in the middle is the house
+        this.obstacles = [...colliders, { shape: "circle", x: 0, z: 0, radius: 2.6 }];
     }
 
-    canOccupy(x: number, z: number): boolean {
+    canOccupy(x: number, z: number, y = 0): boolean {
 
         // check boundaries
         if (
@@ -34,6 +32,11 @@ export class CollisionSystem {
 
         // Check collisions with obstacles.
         for (const obstacle of this.obstacles) {
+
+            // a cylinder has a height, so it only blocks between its bottom and top
+            if (obstacle.shape === "cylinder" && (y < obstacle.minY - 1 || y > obstacle.maxY)) {
+                continue;
+            }
 
             const dx = x - obstacle.x;
             const dz = z - obstacle.z;
@@ -59,13 +62,13 @@ export class CollisionSystem {
 
         const candidateX = x + movementX;
 
-        if (this.canOccupy(candidateX, z)) {
+        if (this.canOccupy(candidateX, z, currentPosition[1])) {
             x = candidateX;
         }
 
         const candidateZ = z + movementZ;
 
-        if (this.canOccupy(x, candidateZ)) {
+        if (this.canOccupy(x, candidateZ, currentPosition[1])) {
             z = candidateZ;
         }
 

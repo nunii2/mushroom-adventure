@@ -41,8 +41,7 @@ export async function loadScene() {
 
     // positiojn where the mushroom has to put the collected mushrooms after findin ghtem all
 
-    const { treePositions, perches, playerSpawn }: {
-        treePositions: vec3[];
+    const { perches, playerSpawn }: {
         perches: vec3[];
         playerSpawn: vec3;
     } = await response.json();
@@ -73,5 +72,5 @@ export async function loadScene() {
         scene.addEntity(entity);
     }
 
-    return {scene, collectibleMushroomContent, ravenTransform, raven, treePositions, perches};
+    return {scene, collectibleMushroomContent, ravenTransform, raven, perches};
 }

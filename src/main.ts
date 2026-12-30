@@ -21,6 +21,7 @@ import { PlayerMovement } from "./game/logic/PlayerMovement.ts";
 import { CollectibleSystem } from "./game/logic/CollectibleSystem.ts";
 import { GameFlow, GameState, maxMushrooms } from "./game/GameFlow.ts";
 import { CollisionSystem } from "./game/logic/CollisionSystem.ts";
+import { buildSceneColliders } from "./game/logic/SceneColliders.ts";
 import { RavenSystem } from "./game/logic/RavenSystem.ts";
 import { MenuRenderer } from "./game/ui/MenuRenderer.ts";
 import { MenuSystem } from "./game/ui/MenuSystem.ts";
@@ -30,7 +31,7 @@ import { TriggerSystem } from "./game/logic/TriggerSystem.ts";
 import { RockPhysicsSystem } from "./game/logic/RockPhysicsSystem.ts";
 
 // LOAD SCENE
-const { scene, collectibleMushroomContent, ravenTransform, raven, treePositions, perches } = await loadScene();
+const { scene, collectibleMushroomContent, ravenTransform, raven, perches } = await loadScene();
 // background music
 
 const soundtrack = new Audio("data/soundtrack.mp3");
@@ -122,7 +123,7 @@ triggerSystem.addSphereTrigger(
 
 // PLAYER MOVEMENT
 const keysPressed = new Set<string>();
-const collisionSystem = new CollisionSystem(treePositions);
+const collisionSystem = new CollisionSystem(buildSceneColliders(scene));
 //const rockPhysics = new RockPhysicsSystem(rockTransform, collisionSystem);
 const orbPhysics = new RockPhysicsSystem(orbTransform, collisionSystem);
 

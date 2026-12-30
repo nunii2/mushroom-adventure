@@ -45,7 +45,11 @@ export class RavenSystem {
         if (perches.length < 2) throw new Error("The raven needs two different perches.");
         this.bird = bird;
         this.perches = perches;
-        this.navigation = new RavenPathfinding(collisions.obstacles, collisions.bounds);
+        this.navigation = new RavenPathfinding(
+            // the raven flies above the rocks
+            collisions.obstacles.filter((o) => o.shape === "cylinder" || (o.x === 0 && o.z === 0)),
+            collisions.bounds
+        );
         this.origin = vec3.clone(perches[0]);
 
         bird.location = vec3.clone(this.origin);
