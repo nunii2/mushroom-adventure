@@ -22,7 +22,8 @@ export function render(state: RenderState, scene: Scene) {
             view: state.temporalTexture.view,
             // resolveTarget: canvasTexture.createView(),
             resolveTarget: state.sceneTexture.view, 
-            clearValue: { r: 0.71, g: 0.84, b: 0.76, a: 1.0 }, // deixa el teu color de fons actual
+            //clearValue: { r: 0.71, g: 0.84, b: 0.76, a: 1.0 }, // deixa el teu color de fons actual
+            clearValue: { r: 0.008, g: 0.012, b: 0.035, a: 1.0 },
             loadOp: 'clear',
             storeOp: 'discard',
         }],

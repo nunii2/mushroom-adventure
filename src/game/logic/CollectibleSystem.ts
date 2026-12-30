@@ -1,4 +1,3 @@
-
 import { vec3 } from "gl-matrix";
 import type { Scene } from "../../Scene.ts";
 import type { Entity } from "../../Entity.ts";

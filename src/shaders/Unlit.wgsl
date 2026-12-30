@@ -171,49 +171,51 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
         let glow = mix(vec3f(0.12, 0.42, 1.0), color.rgb, pow(facing, 1.5));
         return vec4f(glow * 3.0, 1.0);
     }
+        // warm lamp by the house
+    let lightColor = vec3f(1.0, 0.6, 0.25);
+    let lightPosition = vec3f(-1.0, 6.0, 1.0);
 
-    let lightColor = vec3(1.0, 1.0, 1.0);
-    let lightPosition = vec3(-1.0, 6.0, 1.0); // change light position here
-
-    // direction from surface to light, similar to what we did in the labs
     let L = normalize(lightPosition - input.worldPosition);
-    let N = normalize(input.normal); // surface normal
-    let V = normalize(cameraPosition() - input.worldPosition); // surface -> camera
-    let R = reflect(-L, N);  // L points to light, so negate
+    let N = normalize(input.normal);
+    let V = normalize(cameraPosition() - input.worldPosition);
+    let R = reflect(-L, N);
 
     let distance = length(lightPosition - input.worldPosition);
     let attenuation = 1.0 / (distance * distance);
-    //diffuse
-    let lightIntensity = 5 * lightColor * attenuation;
+    let lightIntensity = 30.0 * lightColor * attenuation;
     let diffuse = max(dot(L, N), 0.0) * lightIntensity;
-    
-    let ambient = 0.45; //ambient
-    let ambientColor = vec3(1.0, 1.0, 1.0);
-    let ambientFactor = ambient * ambientColor;
+
+    // moonlight comes from one direction, so it is the same everywhere
+    let moonDirection = normalize(vec3f(-0.4, 1.0, 0.3));
+    let moonLight = max(dot(N, moonDirection), 0.0) * vec3f(0.08, 0.12, 0.25);
+
+    // dark blue ambient light
+    let ambient = vec3f(0.04, 0.06, 0.14);
 
     // specular
-    let ks = 0.7;
-    let p = 20.0; // higher p, smaller highlight
-    let specularColor = vec3(1.0, 1.0, 1.0);
-    var specular = vec3(0.0);
-    if (max(dot(N, L), 0.0) > 0) { //no highlight where surfaces away
-        specular = ks * pow(max(dot(R, V), 0.0), p) * specularColor * lightIntensity;
+    let ks = 0.3;
+    let p = 20.0;
+    var specular = vec3f(0.0);
+    if (dot(N, L) > 0.0) {
+        specular = ks * pow(max(dot(R, V), 0.0), p) * lightIntensity;
     }
-    //let colorPixel = materialColor.rgb * (diffuse + ambient) + specular; //LAMBERT LIGHT MODEL 
+
+    let colorPixel = materialColor.rgb * (diffuse + moonLight + ambient) + specular;
 
 
-    //SHADOWS
-    let shadow = calculateShadow(input.worldPosition, N, L);
+    //SHADOWS 
+    // SORRY AINA UNA HERE I HAD TO COMMENT THIS ONE OUT BECAUSE I HAD PROBLEMS WITH MAKIGN THE NIGHT VIBE
+    //let shadow = calculateShadow(input.worldPosition, N, L);
 
-    let colorPixel = materialColor.rgb * (ambient + diffuse * shadow) + specular * shadow; //PHONG LIGHT MODEL 
+    //let colorPixel = materialColor.rgb * (ambient + diffuse * shadow) + specular * shadow; //PHONG LIGHT MODEL 
 
 
     // FOG 
     // https://webcodingcenter.com/webgl/specular-lighting-and-fog--linear-and-exponential-fog.html
     let pixelDistance = length(cameraPosition() - input.worldPosition);
     let fogDensity = 0.02;
-    let fogColor: vec3<f32> = vec3f(0.93,0.91,0.87);
-
+    //let fogColor: vec3<f32> = vec3f(0.93,0.91,0.87); 
+    let fogColor = vec3f(0.008, 0.012, 0.035);
     let f = clamp(exp(-pow(pixelDistance * fogDensity, 2.0)),0.0,1.0);
 
     let rgb_fog: vec3<f32> = mix(fogColor,colorPixel,f);  
