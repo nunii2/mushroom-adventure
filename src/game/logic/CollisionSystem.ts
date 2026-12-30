@@ -4,12 +4,23 @@ export type Collider =
     | { shape: "circle"; x: number; z: number; radius: number }
     | { shape: "cylinder"; x: number; z: number; radius: number; minY: number; maxY: number };
 
+// the lake is at y = 0, the rest of the ground is a bit higher
+export function getGroundHeight(x: number, z: number): number {
+    const lakeX = 18;
+    const lakeZ = 14.5;
+    const lakeRadius = 6.5;
+
+    if (Math.hypot(x - lakeX, z - lakeZ) < lakeRadius) {
+        return 0;
+    }
+    return 0.31;
+}
+
 export class CollisionSystem {
 
     private playerRadius = 0.45;
 
-    // ground boundaries
-    readonly bounds = { minX: -31.5, maxX: 31.5, minZ: -31.5, maxZ: 31.5 };
+    readonly bounds = { minX: -30, maxX: 30, minZ: -30, maxZ: 30 };
 
     readonly obstacles: Collider[];
 
@@ -32,7 +43,7 @@ export class CollisionSystem {
 
         for (const obstacle of this.obstacles) {
 
-            // a cylinder has a height so it only blocks between its bottom and top
+            // a cylinder has a height, so it only blocks between its bottom and top
             if (obstacle.shape === "cylinder" && (y < obstacle.minY - 1 || y > obstacle.maxY)) {
                 continue;
             }

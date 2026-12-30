@@ -3,7 +3,7 @@
     import type { Scene } from "../../Scene.ts";
     import { Transform } from "../../components/Transform.ts";
     import {playAnimation,resetAnimation, pauseAnimation} from "../../systems/AnimationSystem.ts";
-    import { CollisionSystem } from "./CollisionSystem.ts";
+    import { CollisionSystem, getGroundHeight } from "./CollisionSystem.ts";
 
     export class PlayerMovement {
         private mushroom: Entity;
@@ -102,6 +102,7 @@
             const speed = sprinting ? walkSpeed * sprintMultiplier : walkSpeed;
 
             const position = this.mushroomTransform.location;
+            this.groundLevel = getGroundHeight(position[0], position[2]);
             let newHeight = position[1];
 
             if (this.jumpCount > 0) {
@@ -113,6 +114,9 @@
                     this.verticalVelocity = 0;
                     this.jumpCount = 0;
                 }
+            } else {
+                // not jumping, so just stand on the ground
+                newHeight = this.groundLevel;
             }
 
             this.mushroomTransform.location = vec3.fromValues( position[0], newHeight, position[2]);

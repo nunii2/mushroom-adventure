@@ -7,7 +7,7 @@ import { Camera } from "../../components/Camera.ts";
 import { Mesh } from "../../components/Mesh.ts";
 import { KeyframeAnimations } from "../../components/KeyframeAnimation.ts";
 import { GLTFParser } from "../../parsers/GLTFParser.ts";
-import type { CollisionSystem } from "./CollisionSystem.ts";
+import { getGroundHeight, type CollisionSystem } from "./CollisionSystem.ts";
 
 type Collectible = {
     transform: Transform;
@@ -84,7 +84,7 @@ export class CollectibleSystem {
                 const pz = z + Math.random() * 3 - 1.5;
                 if (Math.hypot(px - player[0], pz - player[2]) < 5) continue;
                 if (!collisions.canOccupy(px, pz)) continue;
-                positions.push(vec3.fromValues(px, 0, pz));
+                positions.push(vec3.fromValues(px, getGroundHeight(px, pz), pz));
             }
         }
 
@@ -105,14 +105,14 @@ export class CollectibleSystem {
 
         for (const [index, item] of carried.entries()) {
             // Try different directions when a tree or the edge blocks a drop.
-            let end = vec3.fromValues(player[0], 0, player[2]);
+            let end = vec3.fromValues(player[0], getGroundHeight(player[0], player[2]), player[2]);
             for (let attempt = 0; attempt < 48; attempt++) {
                 const direction = angle + index * 2 * Math.PI / carried.length + attempt * 2.4;
                 const distance = 2 + Math.random() * 3;
                 const x = player[0] + distance * Math.cos(direction);
                 const z = player[2] + distance * Math.sin(direction);
                 if (!collisions.canOccupy(x, z)) continue;
-                const candidate = vec3.fromValues(x, 0, z);
+                const candidate = vec3.fromValues(x, getGroundHeight(x, z), z);
                 if (landed.some(other => vec3.distance(other, candidate) < 1.2)) continue;
                 end = candidate;
                 break;
