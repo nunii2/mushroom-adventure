@@ -29,6 +29,11 @@ export class UnlitRenderer {
 
     timeBuffer: GPUBuffer; // For the shader to read the time from main
 
+    //SHADOWS:
+    shadowTexture: GPUTexture;
+    shadowSampler: GPUSampler;
+    lightViewProjBuffer: GPUBuffer;
+
     constructor(
         scene: Scene,
         camera: Entity,
@@ -53,6 +58,21 @@ export class UnlitRenderer {
                 { //add the new time variable to grup 0
                     binding: 1,  // u_time
                     visibility: GPUShaderStage.VERTEX,
+                    buffer: { type: 'uniform' }
+                },
+                {
+                    binding: 2, // shadowTexture
+                    visibility: GPUShaderStage.FRAGMENT,
+                    texture: { sampleType: 'depth' }
+                },
+                {
+                    binding: 3, // shadowSampler
+                    visibility: GPUShaderStage.FRAGMENT,
+                    sampler: { type: 'comparison' }
+                },
+                {
+                    binding: 4, // lightViewProj
+                    visibility: GPUShaderStage.FRAGMENT,
                     buffer: { type: 'uniform' }
                 }
             ]
@@ -149,7 +169,7 @@ export class UnlitRenderer {
                     format: 'float32x3',
                     offset: 32,
                 },
-            ],
+            ], 
         };
         this.pipeline = renderState.device.createRenderPipeline({
             label: 'UnlitPipeline',
@@ -219,17 +239,51 @@ export class UnlitRenderer {
             size: 16,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
         });
+        // Shadow Map Texture
+        this.shadowTexture = renderState.device.createTexture({
+            label: 'ShadowDepthTexture',
+            size: [2048, 2048],
+            format: 'depth32float',
+            usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+        });
+
+        // Comparation sampler
+        this.shadowSampler = renderState.device.createSampler({
+            label: 'ShadowSampler',
+            compare: 'less',
+            magFilter: 'linear',
+            minFilter: 'linear'
+        });
+
+        // 3. El buffer per a la matriu lightViewProj (mat4x4f = 64 bytes)
+        this.lightViewProjBuffer = renderState.device.createBuffer({
+            label: 'LightViewProjBuffer',
+            size: 64,
+            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+        });
 
         this.frameBindGroup = renderState.device.createBindGroup({
             layout: cameraBindGroupLayout,
             entries: [
                 {
-                binding: 0,
-                resource: cameraComponent.cameraBuffer
+                    binding: 0,
+                    resource: cameraComponent.cameraBuffer
                 },
                 {
                     binding: 1,
                     resource: {buffer: this.timeBuffer}
+                },
+                {
+                    binding: 2,
+                    resource: this.shadowTexture.createView()
+                },
+                {
+                    binding: 3,
+                    resource: this.shadowSampler
+                },
+                {
+                    binding: 4,
+                    resource: { buffer: this.lightViewProjBuffer }
                 }
             ]
         });
