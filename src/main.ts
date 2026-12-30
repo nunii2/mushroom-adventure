@@ -84,8 +84,8 @@ const cameraTransform = cameraEntity.getComponent(Transform)!;
 const camera = cameraEntity.getComponent(Camera)!;
 let cameraHorizontalRotation = 0;
 let cameraVerticalRotation = -15;
-const cameraDistance = 10;
-const cameraHeight = 3;
+const cameraDistance = 10; //10
+const cameraHeight = 3; //3
 const cameraSensitivity = 0.10;
 let isMouseLocked = false;
 

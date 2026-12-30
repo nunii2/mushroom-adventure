@@ -44,8 +44,18 @@ fn vertex(input:VertexInput) -> VertexOutput {
     let worldPosition = model.matrix * vec4f(input.position, 1.0);
 
     // Defind the wind and implementet to the position of the objects
-    let windX = (sin(u_time * 1.1 + worldPosition.x * 0.4 + worldPosition.z * 0.4) + sin(u_time * 3.8 + worldPosition.x * 2.5 + worldPosition.y * 1.5) * 0.25) * pow(max(0.0, input.position.y), 2.0) * 0.015;
-    let windZ = (cos(u_time * 0.9 + worldPosition.x * 0.3 + worldPosition.z * 0.5) * 0.6 + sin(u_time * 3.2 + worldPosition.z * 2.0 + worldPosition.y * 1.5) * 0.2) * pow(max(0.0, input.position.y), 2.0) * 0.015;    
+    let height = clamp(worldPosition.y, 0.0, 20.0);
+    let windStrength = height * height * 0.015;
+
+    let windX = (
+        sin(u_time * 1.1 + worldPosition.x * 0.4 + worldPosition.z * 0.4)
+        + sin(u_time * 3.8 + worldPosition.x * 2.5 + worldPosition.y * 1.5) * 0.25
+    ) * windStrength;
+
+    let windZ = (
+        cos(u_time * 0.9 + worldPosition.x * 0.3 + worldPosition.z * 0.5) * 0.6
+        + sin(u_time * 3.2 + worldPosition.z * 2.0 + worldPosition.y * 1.5) * 0.2
+    ) * windStrength;    
     
     var windPosition = worldPosition;
     windPosition.x += windX;
