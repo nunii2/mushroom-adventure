@@ -32,11 +32,16 @@ struct Model {
 
 @group(0) @binding(0) var<uniform> camera: Camera;
 @group(0) @binding(1) var<uniform> u_time: f32; //I need this to implement the animated shader. And since it's global date of all the scene as the camera I added to group 0. 
+@group(0) @binding(2) var shadowTexture: texture_depth_2d; 
+@group(0) @binding(3) var shadowSampler: sampler_comparison;
+@group(0) @binding(4) var<uniform> lightViewProj: mat4x4f;
 @group(1) @binding(0) var<uniform> model: Model;
 @group(2) @binding(0) var<uniform> color: vec4f;
 @group(2) @binding(1) var baseTexture: texture_2d<f32>;
 @group(2) @binding(2) var textureSampler: sampler;
 @group(3) @binding(0) var<storage, read> jointMatrices: array<mat4x4f>;
+
+
 
 @vertex
 fn vertex(input:VertexInput) -> VertexOutput {
@@ -74,7 +79,7 @@ fn vertex(input:VertexInput) -> VertexOutput {
     return output;
 }
 
-@vertex
+@vertex 
 fn vertexSkinned(input: SkinnedVertexInput) -> VertexOutput {
 
     let skin =
@@ -112,6 +117,39 @@ fn cameraPosition() -> vec3f {
     let R = mat3x3f(camera.view[0].xyz, camera.view[1].xyz, camera.view[2].xyz);
     let t = camera.view[3].xyz;
     return -(transpose(R) * t);
+}
+
+fn calculateShadow(worldPos: vec3f, normal: vec3f, lightDir: vec3f) -> f32 {
+    let posFromLight = lightViewProj * vec4f(worldPos, 1.0);
+    let projCoords = posFromLight.xyz / posFromLight.w;
+
+    let shadowUV = vec2f(
+        projCoords.x * 0.5 + 0.5,
+        projCoords.y * -0.5 + 0.5
+    );
+    let currentDepth = projCoords.z;
+
+    if (shadowUV.x < 0.0 || shadowUV.x > 1.0 || shadowUV.y < 0.0 || shadowUV.y > 1.0 || currentDepth > 1.0) {
+        return 1.0;
+    }
+
+    let bias = max(0.005 * (1.0 - dot(normal, lightDir)), 0.001);
+
+    // PCF 3x3
+    var shadow = 0.0;
+    let texelSize = 1.0 / vec2f(textureDimensions(shadowTexture));
+    for (var x = -1; x <= 1; x++) {
+        for (var y = -1; y <= 1; y++) {
+            let offset = vec2f(f32(x), f32(y)) * texelSize;
+            shadow += textureSampleCompareLevel(
+                shadowTexture,
+                shadowSampler,
+                shadowUV + offset,
+                currentDepth - bias
+            );
+        }
+    }
+    return shadow / 9.0;
 }
 
 @fragment
@@ -161,7 +199,14 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
     if (max(dot(N, L), 0.0) > 0) { //no highlight where surfaces away
         specular = ks * pow(max(dot(R, V), 0.0), p) * specularColor * lightIntensity;
     }
-    let colorPixel = materialColor.rgb * (diffuse + ambient) + specular;
+    //let colorPixel = materialColor.rgb * (diffuse + ambient) + specular; //LAMBERT LIGHT MODEL 
+
+
+    //SHADOWS
+    let shadow = calculateShadow(input.worldPosition, N, L);
+
+    let colorPixel = materialColor.rgb * (ambient + diffuse * shadow) + specular * shadow; //PHONG LIGHT MODEL 
+
 
     // FOG 
     // https://webcodingcenter.com/webgl/specular-lighting-and-fog--linear-and-exponential-fog.html
