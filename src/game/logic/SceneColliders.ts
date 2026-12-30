@@ -5,14 +5,11 @@ import type { Scene } from "../../Scene.ts";
 import { computeTransforms } from "../../systems/TransformSystem.ts";
 import type { Collider } from "./CollisionSystem.ts";
 
-// Builds colliders from the models in the scene, so they always match the forest.
 
 const TREE_PREFIX = "SM_FreeTree";
 const ROCK_PREFIX = "Icosphere";
 const FLOATS_PER_VERTEX = 11;
-// Parts of a tree starting this close to its lowest point count as trunks.
 const TRUNK_START = 0.35;
-// Height of the slice used to measure the base of a trunk.
 const TRUNK_SLICE = 0.1;
 
 export function buildSceneColliders(scene: Scene): Collider[] {
@@ -28,7 +25,6 @@ export function buildSceneColliders(scene: Scene): Collider[] {
         const transform = entity.getComponent(Transform);
         if (!mesh || !transform) continue;
 
-        // One entity can hold several separate pieces (all rocks are one mesh).
         const parts: vec3[][] = [];
         for (const primitives of mesh.primitives.values()) {
             for (const primitive of primitives) {
@@ -64,7 +60,6 @@ export function buildSceneColliders(scene: Scene): Collider[] {
             }
         } else {
             for (const part of parts) {
-                // Ignore the buried half of the rock.
                 const visible = part.filter((p) => p[1] >= 0);
                 if (visible.length > 0) {
                     colliders.push({ shape: "circle", ...footprint(visible) });
@@ -76,7 +71,6 @@ export function buildSceneColliders(scene: Scene): Collider[] {
     return colliders;
 }
 
-// Circle around the points, seen from above.
 function footprint(points: vec3[]) {
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (const [x, , z] of points) {
@@ -92,9 +86,7 @@ function footprint(points: vec3[]) {
     };
 }
 
-// Groups vertices that are connected by triangles.
 function splitIntoParts(points: vec3[], indices: ArrayLike<number>): vec3[][] {
-    // Vertices are duplicated along UV/normal seams, so merge them by position.
     const ids = new Map<string, number>();
     const welded = points.map((p) => {
         const key = `${p[0].toFixed(3)},${p[1].toFixed(3)},${p[2].toFixed(3)}`;

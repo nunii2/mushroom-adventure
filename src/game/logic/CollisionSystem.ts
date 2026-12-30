@@ -30,10 +30,9 @@ export class CollisionSystem {
             return false;
         }
 
-        // Check collisions with obstacles.
         for (const obstacle of this.obstacles) {
 
-            // a cylinder has a height, so it only blocks between its bottom and top
+            // a cylinder has a height so it only blocks between its bottom and top
             if (obstacle.shape === "cylinder" && (y < obstacle.minY - 1 || y > obstacle.maxY)) {
                 continue;
             }

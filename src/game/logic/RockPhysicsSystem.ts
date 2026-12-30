@@ -54,7 +54,6 @@
 
             if (distance >= minimumDistance) return;
 
-            // Direction from player towards rock.
             if (distance < 0.0001) {
                 dx = 1;
                 dz = 0;
@@ -64,7 +63,6 @@
             const nx = dx / distance;
             const nz = dz / distance;
 
-            // Calculate how fast the player is moving towards the rock.
             const playerVelocityX =
                 (player.location[0] - previousPlayerPosition[0]) / dt;
 
@@ -74,7 +72,6 @@
             const relativeSpeed =
                 playerVelocityX * nx + playerVelocityZ * nz;
 
-            // Move the player outside the rock instead of allowing overlap.
             const correction = minimumDistance - distance;
 
             player.location = vec3.fromValues(
@@ -83,7 +80,6 @@
                 pz - nz * correction
             );
 
-            // Only transfer momentum if the player is moving towards the rock.
             if (relativeSpeed > 0) {
                 const impulse =
                     (1 + this.restitution) *
@@ -95,7 +91,6 @@
                 this.velocity[0] += nx * impulse / this.rockMass;
                 this.velocity[2] += nz * impulse / this.rockMass;
 
-                // Approximate torque: off-centre pushes make the rock spin.
                 const tangentialSpeed =
                     nx * playerVelocityZ - nz * playerVelocityX;
 
@@ -115,7 +110,6 @@
             const position = this.rock.location;
             const bounds = this.collisions.bounds;
 
-            // Keep the rock inside the world.
             if (position[0] - this.rockRadius < bounds.minX) {
                 position[0] = bounds.minX + this.rockRadius;
                 this.velocity[0] = Math.abs(this.velocity[0]) * this.restitution;
@@ -136,7 +130,6 @@
                 this.velocity[2] = -Math.abs(this.velocity[2]) * this.restitution;
             }
 
-            // Collide with trees and other static circular obstacles.
             for (const obstacle of this.collisions.obstacles) {
                 let dx = position[0] - obstacle.x;
                 let dz = position[2] - obstacle.z;
@@ -149,13 +142,11 @@
                 const nx = distance > 0.0001 ? dx / distance : 1;
                 const nz = distance > 0.0001 ? dz / distance : 0;
 
-                // Separate the rock from the obstacle.
                 const correction = minimumDistance - distance;
 
                 position[0] += nx * correction;
                 position[2] += nz * correction;
 
-                // Reflect velocity only if moving into the obstacle.
                 const normalVelocity =
                     this.velocity[0] * nx + this.velocity[2] * nz;
 
@@ -172,14 +163,12 @@
         }
 
         private applyFriction(dt: number): void {
-            // Exponential damping makes the result less dependent on frame rate.
             const damping = Math.exp(-this.friction * dt);
 
             this.velocity[0] *= damping;
             this.velocity[2] *= damping;
             this.angularVelocity *= damping;
 
-            // Stop tiny movements to avoid endless sliding.
             if (Math.hypot(this.velocity[0], this.velocity[2]) < 0.03) {
                 this.velocity[0] = 0;
                 this.velocity[2] = 0;
