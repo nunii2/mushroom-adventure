@@ -2,14 +2,14 @@ struct VertexInput {
     @location(0) position: vec3f,
     @location(1) normal: vec3f,
     @location(2) uv: vec2f,
-    @location(3) tangent: vec3f,
+    @location(3) tangent: vec3f, //3
 }
 
 struct SkinnedVertexInput {
     @location(0) position: vec3f,
     @location(1) normal: vec3f,
     @location(2) uv: vec2f,
-    @location(3) tangent: vec3f,
+    @location(3) tangent: vec3f, //4
     @location(4) joints: vec4u,
     @location(5) weights: vec4f
 }
@@ -19,6 +19,7 @@ struct VertexOutput {
     @location(0) uv: vec2f,
     @location(1) worldPosition: vec3f,
     @location(2) normal: vec3f,
+
 }
 
 struct Camera {
@@ -40,7 +41,6 @@ struct Model {
 @group(2) @binding(1) var baseTexture: texture_2d<f32>;
 @group(2) @binding(2) var textureSampler: sampler;
 @group(3) @binding(0) var<storage, read> jointMatrices: array<mat4x4f>;
-
 
 @vertex
 fn vertex(input:VertexInput) -> VertexOutput {
@@ -66,13 +66,11 @@ fn vertex(input:VertexInput) -> VertexOutput {
     windPosition.z += windZ;
 
     var output: VertexOutput;
-    // output.position = camera.projection * camera.view * worldPosition;
     output.position = camera.projection * camera.view * windPosition;
     output.uv = input.uv; 
 
     // ransform normal with model matrix
-    output.normal = normalize((model.matrix * vec4f(input.normal, 0.0)).xyz); 
-    // output.worldPosition = worldPosition.xyz;
+    output.normal = normalize((model.matrix * vec4f(input.normal, 0.0)).xyz);
     output.worldPosition = windPosition.xyz;
 
     return output;
@@ -107,6 +105,7 @@ fn vertexSkinned(input: SkinnedVertexInput) -> VertexOutput {
     output.uv = input.uv;
     output.worldPosition = worldPosition.xyz;
     output.normal = worldNormal;
+
 
     return output;  
 
@@ -175,7 +174,8 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
     let lightPosition = vec3f(-1.0, 6.0, 1.0);
 
     let L = normalize(lightPosition - input.worldPosition);
-    let N = normalize(input.normal);
+    let N = normalize(input.normal); 
+
     let V = normalize(cameraPosition() - input.worldPosition);
     let R = reflect(-L, N);
 

@@ -311,7 +311,6 @@ export class UnlitRenderer {
                     if (this.materialBindGroups.has(material)) {
                         continue;
                     }
-
                     const materialBuffer = material.uniformBuffer;
                     const texture = renderState.getMaterialTexture(material.baseTexture);
                     if (!texture) {
@@ -325,7 +324,7 @@ export class UnlitRenderer {
                             { binding: 2, resource: renderState.sampler }
                         ]
                     });
-
+                    
                     this.materialBindGroups.set(material, materialBindGroup);
                 }
             }
