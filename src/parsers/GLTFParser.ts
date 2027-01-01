@@ -368,6 +368,10 @@ export class GLTFParser {
             const bitmap = await createTempTexture();
             material = new BasicMaterial(bitmap, vec4.fromValues(1, 1, 1, 1));
         }
+
+        // ADDED
+        (material as BasicMaterial).normalTexture ??=
+            await createTempTexture(vec4.fromValues(0.5, 0.5, 1, 1));
         let skinVertices = null;
         if (joints && weights) {
             skinVertices = new ArrayBuffer(vertexCount * 32); // 8 values * 4 bytes
@@ -539,6 +543,10 @@ export class GLTFParser {
                 material.baseTexture = await this.parseTexture(pbrSpec.baseColorTexture.index);
             }
 
+        }
+        // ADDED
+        if (materialSpec.normalTexture) {
+            material.normalTexture = await this.parseTexture(materialSpec.normalTexture.index);
         }
         this.materials.set(materialSpec, material);
         return material;

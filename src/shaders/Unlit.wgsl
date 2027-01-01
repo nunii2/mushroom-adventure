@@ -150,6 +150,27 @@ fn calculateShadow(worldPos: vec3f, normal: vec3f, lightDir: vec3f) -> f32 {
     return shadow / 9.0;
 }
 
+
+// ADDED
+@group(2) @binding(3) var normalTexture: texture_2d<f32>;
+
+fn perturbNormal(N: vec3f, p: vec3f, uv: vec2f, mapN: vec3f) -> vec3f {
+    // negated because screen y points down in WebGPU
+    let dp1 = dpdx(p);
+    let dp2 = -dpdy(p);
+    let duv1 = dpdx(uv);
+    let duv2 = -dpdy(uv);
+
+    let a = cross(dp2, N);
+    let b = cross(N, dp1);
+    let T = a * duv1.x + b * duv2.x;   // direction of increasing u
+    let B = a * duv1.y + b * duv2.y;   // direction of increasing v
+
+    let scale = inverseSqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
+    // -B because glTF normal maps have green pointing towards decreasing v
+    return normalize(mat3x3f(T * scale, -B * scale, N) * mapN);
+}
+
 @fragment
 fn fragment(input: VertexOutput) -> @location(0) vec4f {
 
@@ -174,8 +195,11 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
     let lightPosition = vec3f(-1.0, 6.0, 1.0);
 
     let L = normalize(lightPosition - input.worldPosition);
-    let N = normalize(input.normal); 
-
+    // let N = normalize(input.normal);  COMMENT BACK
+    var mapN = textureSample(normalTexture, textureSampler, input.uv).xyz * 2.0 - 1.0;
+    mapN = vec3f(mapN.xy * 0.5, mapN.z);
+    //let N = perturbNormal(normalize(input.normal), input.worldPosition, input.uv, mapN);
+    let N = normalize(input.normal);
     let V = normalize(cameraPosition() - input.worldPosition);
     let R = reflect(-L, N);
 
@@ -219,5 +243,4 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
     let rgb_fog: vec3<f32> = mix(fogColor,colorPixel,f);  
 
     return vec4f(rgb_fog, materialColor.a);
-
 }
