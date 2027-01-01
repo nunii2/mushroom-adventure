@@ -1,5 +1,6 @@
 import type { UnlitRenderer } from "./renderers/UnlitRenderer.ts";
 import type { PostProcessRenderer } from "./renderers/PostProcessRenderer.ts";
+import type { FireflyRenderer } from "./renderers/FireflyRenderer.ts";
 
 /**
  * A bundle of render texture and its view, used for texture storage.
@@ -37,6 +38,7 @@ export class RenderState {
     // Renderers
     unlitRenderer: UnlitRenderer | null = null;
     PostProcessRenderer: PostProcessRenderer | null = null;
+    fireflyRenderer: FireflyRenderer | null = null;
 
     constructor(device: GPUDevice, canvas: HTMLCanvasElement) {
         this.device = device;

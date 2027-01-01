@@ -195,10 +195,9 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
     let lightPosition = vec3f(-1.0, 6.0, 1.0);
 
     let L = normalize(lightPosition - input.worldPosition);
-    // let N = normalize(input.normal);  COMMENT BACK
     var mapN = textureSample(normalTexture, textureSampler, input.uv).xyz * 2.0 - 1.0;
     mapN = vec3f(mapN.xy * 0.5, mapN.z);
-    //let N = perturbNormal(normalize(input.normal), input.worldPosition, input.uv, mapN);
+    //let N = perturbNormal(normalize(input.normal), input.worldPosition, input.uv, mapN); // FOR NORMAL MAPPING
     let N = normalize(input.normal);
     let V = normalize(cameraPosition() - input.worldPosition);
     let R = reflect(-L, N);

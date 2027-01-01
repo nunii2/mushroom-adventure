@@ -449,6 +449,7 @@ function update(timestamp: number) {
 
     // Freeze the game when game is paused on you lose
     if (gameFlow.state === GameState.EXIT_CONFIRMATION || gameFlow.state === GameState.LOSE) {
+        renderState.fireflyRenderer?.update(0, mushroomTransform.location);
         render(renderState, scene);
         requestAnimationFrame(update);
 
@@ -518,7 +519,8 @@ function update(timestamp: number) {
     computeTransforms(scene);
     computeSkins(scene);
     updateBuffers(renderState, scene, timestamp / 1000);
-
+    
+    renderState.fireflyRenderer?.update(dt, mushroomTransform.location);
 
     render(renderState, scene);
 

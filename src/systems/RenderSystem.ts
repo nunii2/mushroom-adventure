@@ -13,6 +13,8 @@ export function render(state: RenderState, scene: Scene) {
 
     const commandEncoder = state.device.createCommandEncoder();
 
+    state.fireflyRenderer?.compute(commandEncoder);   
+
     const renderPass = commandEncoder.beginRenderPass({
         colorAttachments: [{
             // view: canvasTexture.createView(),
@@ -37,6 +39,7 @@ export function render(state: RenderState, scene: Scene) {
     });
 
     state.unlitRenderer?.render(renderPass, scene);
+    state.fireflyRenderer?.render(renderPass);   
 
     renderPass.end();
     state.PostProcessRenderer?.render(commandEncoder, canvasTexture.createView());

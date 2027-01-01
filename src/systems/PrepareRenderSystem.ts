@@ -5,6 +5,7 @@ import { UnlitRenderer } from "../renderers/UnlitRenderer.ts";
 import { PostProcessRenderer } from "../renderers/PostProcessRenderer.ts";
 import type { RenderState } from "../RenderState.ts";
 import type { Scene } from "../Scene.ts";
+import { FireflyRenderer } from "../renderers/FireflyRenderer.ts";
 
 
 /**
@@ -43,5 +44,6 @@ export async function prepareRendering(state: RenderState, scene: Scene) {
         state
     );
     state.unlitRenderer = unlitRenderer;
+    state.fireflyRenderer = new FireflyRenderer(state, camera);
     state.PostProcessRenderer = new PostProcessRenderer(state);
 }
