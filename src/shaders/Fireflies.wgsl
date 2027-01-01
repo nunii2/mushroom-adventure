@@ -29,7 +29,8 @@ fn simulate(@builtin(global_invocation_id) id: vec3u) {
     if (i >= arrayLength(&particles)) { return; }
 
     var p = particles[i];
-    let t = params.time;
+    let dt = params.dt;
+    let t = params.time; // total time
 
     let wander = vec3f(
         sin(t * 1.3 + p.phase) + sin(t * 2.9 + p.phase * 3.1),
@@ -39,16 +40,14 @@ fn simulate(@builtin(global_invocation_id) id: vec3u) {
 
     let pull = (p.home - p.position) * 0.5;
 
-    // fly away from the player when he gets close
-    let away = p.position - (params.player + vec3f(0.0, 0.8, 0.0));
-    let dist = length(away);
-    let flee = away / max(dist, 0.001) * max(2.0 - dist, 0.0) * 4.0;
+    let acceleration = wander * 0.7 + pull;
+    p.velocity += acceleration * dt;
 
-    p.velocity += (wander * 0.7 + pull + flee) * params.dt;
-    p.velocity *= exp(-1.2 * params.dt); // drag
-    p.position += p.velocity * params.dt;
+    p.velocity *= exp(-1.2 * dt); //drag
+    p.position += p.velocity * dt;
     p.position.y = max(p.position.y, 0.15);
 
+    // Save updated particle.
     particles[i] = p;
 }
 
