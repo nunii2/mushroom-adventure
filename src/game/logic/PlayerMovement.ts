@@ -100,20 +100,15 @@
 
             const worldZ = rightZ * movementX + forwardZ * (-movementZ);
 
-            /*
-            const moving = length > 0;
-            const sprinting = moving && this.keysPressed.has("shift");
-            const speed = sprinting ? walkSpeed * sprintMultiplier : walkSpeed;*/
+
             const moving = length > 0;
             const sprintKeyPressed = this.keysPressed.has("shift");
 
-            // Reset sprint when Shift is released.
-            if (!sprintKeyPressed) {
+            if (!sprintKeyPressed) { // reset
                 this.sprintTimer = 0;
-                this.sprintUsed = false;
+                this.sprintUsed = false; 
             }
 
-            // Count sprint duration.
             if (moving && sprintKeyPressed && !this.sprintUsed) {
                 this.sprintTimer += dt;
 
