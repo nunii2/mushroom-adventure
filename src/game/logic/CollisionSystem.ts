@@ -19,6 +19,7 @@ export function getGroundHeight(x: number, z: number): number {
 export class CollisionSystem {
 
     private playerRadius = 0.45;
+    private playerHeight = 1;
 
     readonly bounds = { minX: -30, maxX: 30, minZ: -30, maxZ: 30 };
 
@@ -44,8 +45,18 @@ export class CollisionSystem {
         for (const obstacle of this.obstacles) {
 
             // a cylinder has a height, so it only blocks between its bottom and top
+            /*
             if (obstacle.shape === "cylinder" && (y < obstacle.minY - 1 || y > obstacle.maxY)) {
                 continue;
+            }*/
+               // two cylinders only collide if their height ranges overlap
+            if (obstacle.shape === "cylinder") {
+                const feet = y;
+                const head = y + this.playerHeight;
+
+                if (head < obstacle.minY || feet > obstacle.maxY) {
+                    continue;
+                }
             }
 
             const dx = x - obstacle.x;
