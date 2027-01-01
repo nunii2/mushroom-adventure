@@ -16,9 +16,6 @@ export abstract class Material {
 export class BasicMaterial extends Material {
     baseTexture: ImageBitmap;
     baseColor: vec4 = vec4.fromValues(1, 1, 1, 1);
-    //ADDED
-    normalTexture: ImageBitmap | null = null;
-
     constructor(baseTexture: ImageBitmap, baseColor: vec4) {
         super();
         this.baseTexture = baseTexture;

@@ -24,8 +24,7 @@ export async function prepareRendering(state: RenderState, scene: Scene) {
             for (const primitive of primitives) {
                 const material = primitive.material as BasicMaterial;
                 const image = material.baseTexture;
-                // ADDED
-                state.createImageTexture(material.normalTexture!);
+                
                 state.createImageTexture(image);
             }
         }

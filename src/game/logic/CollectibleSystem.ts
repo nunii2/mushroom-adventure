@@ -1,10 +1,7 @@
 import { vec3 } from "gl-matrix";
 import type { Scene } from "../../Scene.ts";
-import type { Entity } from "../../Entity.ts";
-import { Transform } from "../../components/Transform.ts";
-import { Camera } from "../../components/Camera.ts";
-import { Mesh } from "../../components/Mesh.ts";
-import { KeyframeAnimations } from "../../components/KeyframeAnimation.ts";
+import { Entity } from "../../Entity.ts";
+import { Transform, TransformType } from "../../components/Transform.ts";
 import { GLTFParser } from "../../parsers/GLTFParser.ts";
 import { getGroundHeight, type CollisionSystem } from "./CollisionSystem.ts";
 
@@ -21,7 +18,6 @@ export class CollectibleSystem {
     private collectibles: Collectible[] = [];
 
     private pool: Collectible[] = [];
-    private readonly visibleParts = new Set(["Body", "Cap", "Cap underside"]);
 
     constructor(scene: Scene, mushroomContent: string) {
         this.scene = scene;
@@ -29,42 +25,33 @@ export class CollectibleSystem {
     }
 
     async initialize(capacity: number) {
+        const parser = new GLTFParser();
+        parser.setJson(this.mushroomContent, "data/");
+
         for (let i = 0; i < capacity; i++) {
-            const parser = new GLTFParser();
+            
+            parser.nodes.clear();
+            const model = (await parser.parseScene(0))!;
 
-            await parser.setJson(this.mushroomContent, "data/");
+            const root = new Entity();
+            const transform = new Transform(TransformType.Free);
+            transform.scale = vec3.fromValues(1.6, 1.6, 1.6);
+            root.addComponent(transform);
 
-            const collectibleScene = await parser.parseScene(0);
+            for (const entity of model.entities) {
+                entity.parent ??= root;
+            }
 
-            const root = collectibleScene.getEntityByName("MushroomRig");
-
-            const transform = root.getComponent(Transform);
-
-            transform.scale = vec3.fromValues(0.30, 0.30, 0.30);
-
-            const entities = collectibleScene.entities.filter(
-                (entity) => !entity.getComponent(Camera)
-            );
-
+            const entities = [root, ...model.entities];
             for (const entity of entities) {
-                if (!this.visibleParts.has(entity.name ?? "")) {
-                    entity.removeComponent(Mesh);
-                }
-
-                entity.removeComponent(KeyframeAnimations);
-
                 this.scene.addEntity(entity);
             }
 
-            this.pool.push({
-                transform,
-                entities,
-                pickedUp: false
-            });
+            this.pool.push({ transform, entities, pickedUp: false });
         }
     }
 
-    // All models need GPU buffers before we take them out of the scene.
+
     clear() {
         for (const item of this.pool) {
             for (const entity of item.entities) this.scene.removeEntity(entity);
@@ -75,7 +62,6 @@ export class CollectibleSystem {
     startLevel(count: number, player: vec3, collisions: CollisionSystem) {
         this.clear();
 
-        // Leave at least five units between pickups, even with random offsets.
         const positions: vec3[] = [];
         for (let x = -24; x <= 24; x += 8) {
             for (let z = -24; z <= 24; z += 8) {

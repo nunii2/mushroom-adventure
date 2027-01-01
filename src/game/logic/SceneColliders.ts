@@ -8,7 +8,7 @@ import type { Collider } from "./CollisionSystem.ts";
 
 const TREE_PREFIX = "SM_FreeTree";
 const ROCK_PREFIX = "Icosphere";
-const FLOATS_PER_VERTEX = 11;
+const FLOATS_PER_VERTEX = 8;
 const TRUNK_START = 0.35;
 const TRUNK_SLICE = 0.1;
 

@@ -109,11 +109,6 @@ export class UnlitRenderer {
                     sampler: {
                         type: 'non-filtering'
                     }
-                }, // ADDED
-                {
-                    binding: 3,
-                    visibility: GPUShaderStage.FRAGMENT,
-                    texture: { sampleType: 'unfilterable-float' }
                 }
             ]
         });
@@ -151,7 +146,7 @@ export class UnlitRenderer {
             code: shaderCode
         });
         const vertexLayout: GPUVertexBufferLayout = {
-            arrayStride: 44,
+            arrayStride: 32,
             attributes: [
                 {
                     shaderLocation: 0,  // Position
@@ -167,11 +162,6 @@ export class UnlitRenderer {
                     shaderLocation: 2,  // Texture coordinates
                     format: 'float32x2',
                     offset: 24,
-                },
-                {
-                    shaderLocation: 3,  // Tangent
-                    format: 'float32x3',
-                    offset: 32,
                 },
             ], 
         };
@@ -310,29 +300,6 @@ export class UnlitRenderer {
             const mesh = entity.getComponent(Mesh);
             if (mesh) {
                 const primitives = mesh.getPrimitivesByMaterial(BasicMaterial) ?? [];
-
-                /* ADDED
-                for (const primitive of primitives) {
-                    const material = primitive.material as BasicMaterial;
-                    if (this.materialBindGroups.has(material)) {
-                        continue;
-                    }
-                    const materialBuffer = material.uniformBuffer;
-                    const texture = renderState.getMaterialTexture(material.baseTexture);
-                    if (!texture) {
-                        throw Error("Material texture not initialized!");
-                    }
-                    const materialBindGroup = renderState.device.createBindGroup({
-                        layout: materialBindGroupLayout,
-                        entries: [
-                            { binding: 0, resource: materialBuffer! },
-                            { binding: 1, resource: texture.view },
-                            { binding: 2, resource: renderState.sampler }
-                        ]
-                    });
-                    
-                    this.materialBindGroups.set(material, materialBindGroup);
-                }*/
                for (const primitive of primitives) {
                     const material = primitive.material as BasicMaterial;
                     if (this.materialBindGroups.has(material)) {
@@ -344,20 +311,12 @@ export class UnlitRenderer {
                     if (!texture) {
                         throw Error("Material texture not initialized!");
                     }
-
-                    // NEW: get the normal map from the GPU textures
-                    const normalTexture = renderState.getMaterialTexture(material.normalTexture!);
-                    if (!normalTexture) {
-                        throw Error("Normal texture not initialized!");
-                    }
-
                     const materialBindGroup = renderState.device.createBindGroup({
                         layout: materialBindGroupLayout,
                         entries: [
                             { binding: 0, resource: materialBuffer! },
                             { binding: 1, resource: texture.view },
-                            { binding: 2, resource: renderState.sampler },
-                            { binding: 3, resource: normalTexture.view }  // NEW
+                            { binding: 2, resource: renderState.sampler }
                         ]
                     });
 
