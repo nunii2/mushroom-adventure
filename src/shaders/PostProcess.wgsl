@@ -45,6 +45,7 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
     }
     let colorPixel= dofColor / 8.0; // Substituïm el color base pel color desenfocat
 
+    
     // Blooming
     // https://developer.playcanvas.com/user-manual/graphics/posteffects/legacy/bloom/
     var bloom = vec3f(0.0); // To add the light of the pixels around. 
@@ -61,7 +62,25 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
         }
     }
     bloom = bloom / 8.0; // becouse is the average of the bright of the 8 pixels around if not the surroundings are the same as the light of the object. 
+    
+    /*
+    var bloom = vec3f(0.0);
+    var totalWeight = 0.0;
+    let radius = 0.025 * texSize.y; // halo size in pixels
 
+    for (var i = 0; i < 48; i++) {
+        let t = (f32(i) + 0.5) / 48.0;
+        let angle = f32(i) * 2.39996; // golden angle
+        let offset = vec2f(cos(angle), sin(angle)) * sqrt(t) * radius / texSize;
+        let sampleColor = textureSampleLevel(baseTexture, textureSampler, input.uv + offset, 0.0).rgb;
+        let weight = 1.0 - t;
+
+        if (max(sampleColor.r, max(sampleColor.g, sampleColor.b)) > 1.0) {
+            bloom += sampleColor * weight;
+        }
+        totalWeight += weight;
+    }
+    bloom /= totalWeight;*/
     let brightPixelColor = colorPixel + bloom * 1.0;
     
     // https://en.wikipedia.org/wiki/Tone_mapping 

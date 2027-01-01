@@ -49,6 +49,7 @@ export class CollectibleSystem {
 
             this.pool.push({ transform, entities, pickedUp: false });
         }
+
     }
 
 

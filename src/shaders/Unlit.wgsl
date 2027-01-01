@@ -168,6 +168,11 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
         let glow = mix(vec3f(0.12, 0.42, 1.0), color.rgb, pow(facing, 1.5));
         return vec4f(glow * 3.0, 1.0);
     }
+
+    if (abs(color.a - 0.98) < 0.001) { // collectible mushroom
+        return vec4f(materialColor.rgb * 2.5, 1.0);
+    }
+
         // warm lamp by the house
     let lightColor = vec3f(1.0, 0.6, 0.25);
     let lightPosition = vec3f(-1.0, 6.0, 1.0);
