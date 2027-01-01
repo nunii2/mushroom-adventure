@@ -667,7 +667,13 @@ export class GLTFParser {
             const animationChannels = await this.parseAnimation(animationSpec);
 
             for (const [entity, channels] of animationChannels.entries()) {
-                const animation = new KeyframeAnimation(name, channels, true, true);
+                //const animation = new KeyframeAnimation(name, channels, true, true);
+                const animation = new KeyframeAnimation(
+                    name,
+                    channels,
+                    name !== "pick_up",
+                    true
+                );
                 if (!animations.has(entity)) {
                     animations.set(entity, new KeyframeAnimations(entity));
                 }

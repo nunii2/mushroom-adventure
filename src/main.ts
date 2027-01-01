@@ -3,7 +3,7 @@ import { updateBuffers } from "./systems/BufferUpdateSystem.ts";
 import { prepareRendering } from "./systems/PrepareRenderSystem.ts";
 import { render } from "./systems/RenderSystem.ts";
 import { computeTransforms } from "./systems/TransformSystem.ts";
-import { animate as animateScene, playAnimation} from "./systems/AnimationSystem.ts";
+import { animate as animateScene, playAnimation, pauseAnimation, resetAnimation} from "./systems/AnimationSystem.ts";
 import { createBuffers } from "./systems/BufferInitSystem.ts";
 import { GLTFParser } from "./parsers/GLTFParser.ts"; // probably can delete
 import { Camera } from "./components/Camera.ts";
@@ -59,7 +59,7 @@ await collectibleSystem.initialize(maxMushrooms);
 const mushroom = scene.getEntityByName("Armature")!;
 const mushroomTransform = mushroom.getComponent(Transform)!;
 mushroomTransform.scale = vec3.fromValues(1.5, 1.5, 1.5);
-playAnimation(scene, mushroom, "standing.001");
+playAnimation(scene, mushroom, "standing");
 
 // store the players initial poision and rotation
 const startingPosition = vec3.clone(mushroomTransform.location);
@@ -110,6 +110,7 @@ let isMouseLocked = false;
 
 let collected = 0;
 let remainingTime = 0;
+
 
 // UI elements
 const dialogueBox = document.getElementById("dialogue-box")!;
@@ -498,6 +499,13 @@ function update(timestamp: number) {
         if (collectibleSystem.tryPickup(mushroomTransform)) {
             collected++;
             soundSystem.playPickup();
+
+            pauseAnimation(scene, mushroom, "standing");
+            pauseAnimation(scene, mushroom, "walking");
+
+            resetAnimation(scene, mushroom, "pick_up");
+            playAnimation(scene, mushroom, "pick_up");
+
         }
 
         triggerSystem.update(mushroomTransform.location);
