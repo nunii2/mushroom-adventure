@@ -21,6 +21,10 @@
         private collisionSystem: CollisionSystem;
         private getCameraYaw: () => number;
 
+        private sprintDuration = 0.5; 
+        private sprintTimer = 0;
+        private sprintUsed = false;
+
         constructor(scene: Scene, mushroom: Entity, keysPressed: Set<string>, collisionSystem: CollisionSystem, getCameraYaw: () => number) {
             this.scene = scene;
             this.mushroom = mushroom;
@@ -96,10 +100,34 @@
 
             const worldZ = rightZ * movementX + forwardZ * (-movementZ);
 
-
+            /*
             const moving = length > 0;
             const sprinting = moving && this.keysPressed.has("shift");
-            const speed = sprinting ? walkSpeed * sprintMultiplier : walkSpeed;
+            const speed = sprinting ? walkSpeed * sprintMultiplier : walkSpeed;*/
+            const moving = length > 0;
+            const sprintKeyPressed = this.keysPressed.has("shift");
+
+            // Reset sprint when Shift is released.
+            if (!sprintKeyPressed) {
+                this.sprintTimer = 0;
+                this.sprintUsed = false;
+            }
+
+            // Count sprint duration.
+            if (moving && sprintKeyPressed && !this.sprintUsed) {
+                this.sprintTimer += dt;
+
+                if (this.sprintTimer >= this.sprintDuration) {
+                    this.sprintTimer = this.sprintDuration;
+                    this.sprintUsed = true;
+                }
+            }
+
+            const sprinting = moving && sprintKeyPressed && !this.sprintUsed;
+
+            const speed = sprinting
+                ? walkSpeed * sprintMultiplier
+                : walkSpeed;
 
             const position = this.mushroomTransform.location;
             this.groundLevel = getGroundHeight(position[0], position[2]);
